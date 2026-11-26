@@ -62,15 +62,40 @@ export const introVideo = {
    `image` is the photo on that card — a path under `public/`. Portrait
    crops best (the card is 4:5, cropped about the centre). Left empty, the
    card shows a plain placeholder.
+
+   `facts` are the three short ones across the top of an opened card —
+   what, where or with whom, and how long — out of the same resume.
    ------------------------------------------------------------------ */
 
-export const experience = [
+/* Months from a start, both ends counted, to this month — for a stop that
+   is still going. `month` is 0-indexed, as `Date` has it. */
+const monthsSince = (year: number, month: number) => {
+    const today = new Date();
+    const months = (today.getFullYear() - year) * 12 + today.getMonth() - month + 1;
+    return months === 1 ? "1 month" : `${Math.max(1, months)} months`;
+};
+
+export type Fact = { label: string; value: string };
+
+export const experience: {
+    label: string;
+    title: string;
+    timeline: string;
+    story: string;
+    image: string;
+    facts: Fact[];
+}[] = [
     {
         label: "Studied",
         title: "IT at USTP",
         timeline: "2021 – 2026",
         story: "I studied Information Technology at the University of Science and Technology of Southern Philippines, and it is where I wrote my first real lines of code. Somewhere between the coursework and the projects, building for the web stopped being a subject I had to take and became the thing I wanted to do.",
         image: "/images/gray branch.jpg",
+        facts: [
+            { label: "Course", value: "Information Technology" },
+            { label: "Campus", value: "Cagayan de Oro" },
+            { label: "Length", value: "5 years" },
+        ],
     },
     {
         label: "Graduated",
@@ -78,6 +103,11 @@ export const experience = [
         timeline: "June 2026",
         story: "I graduated with a Bachelor of Information Technology — and with a much clearer idea of what I actually wanted to build: websites and web apps that work on every screen, make sense to the people using them, and hold up behind the scenes.",
         image: "/images/gray fuji.jpg",
+        facts: [
+            { label: "Degree", value: "Bachelor of IT" },
+            { label: "From", value: "USTP" },
+            { label: "Class of", value: "2026" },
+        ],
     },
     {
         label: "Interned",
@@ -85,6 +115,11 @@ export const experience = [
         timeline: "Feb 2026 – May 2026",
         story: "My internship at MeldCX Philippines was my first look at how software gets built outside of school — company tasks, real deadlines, and a team to build with. I migrated a React project from Create React App to Vite, updating its build configuration and workflows, collaborated with the developers through Git and GitHub, and took on tasks across the frontend and the backend, debugging included.",
         image: "/images/gray lantern 1.jpg",
+        facts: [
+            { label: "Role", value: "Web Developer Intern" },
+            { label: "Worked on", value: "Frontend and backend" },
+            { label: "Length", value: "4 months" },
+        ],
     },
     {
         label: "Personal",
@@ -92,6 +127,11 @@ export const experience = [
         timeline: "May 2026 – present",
         story: "On my own time I build ideas end to end, from the database through to the design. So far that has meant landing pages and dashboards that work across mobile, tablet and desktop; admin authentication, business workflows and the infrastructure to deploy them; an AI chatbot; and third-party APIs such as Google sign-in.",
         image: "/images/gray lantern 2.jpg",
+        facts: [
+            { label: "Role", value: "Web Developer" },
+            { label: "Built", value: "Landing pages, dashboards" },
+            { label: "Length", value: monthsSince(2026, 4) },
+        ],
     },
     {
         label: "Freelance work",
@@ -99,6 +139,11 @@ export const experience = [
         timeline: "Aug 2026 – Nov 2026",
         story: "Freelance work as a junior web developer, building and testing the features the senior developer assigned me. I created a landing page, carried out redesigns for better usability, fixed bugs and faulty UIs, improved the experience on desktop and mobile, and made the current designs consistent with their own styles.",
         image: "/images/gray umbrella.jpg",
+        facts: [
+            { label: "Role", value: "Junior Web Developer" },
+            { label: "Worked with", value: "A senior developer" },
+            { label: "Length", value: "4 months" },
+        ],
     },
 ];
 

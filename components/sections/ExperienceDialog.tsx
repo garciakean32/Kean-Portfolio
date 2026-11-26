@@ -18,7 +18,7 @@ import { experience } from "@/lib/data";
 import { useBackToClose } from "@/lib/history";
 import { gsap, motionEnabled, setCovered, useIsomorphicLayoutEffect } from "@/lib/motion";
 import { centreOn } from "@/lib/sections";
-import { spread, useHoldPage } from "@/lib/spread";
+import { prepareSpread, spread, useHoldPage } from "@/lib/spread";
 import { cn } from "@/lib/utils";
 
 /* WebGL and all of three.js, fetched when the button is first reached for
@@ -94,36 +94,113 @@ const EDGE = 32;
    out afresh reads as a nudge and a blink. */
 const STOP_TITLE = "font-display text-2xl font-bold leading-tight tracking-[-0.02em] md:text-3xl lg:text-4xl xl:text-5xl";
 
-function ReelWords({ active, arrived, onRead }: { active: number; arrived: boolean; onRead: () => void }) {
+/* A stop's words beside the reel. With `teaser`, from `lg` where there is
+   the room: what the stop was over its name, the start of its story under
+   it, and the way to read the rest. */
+function StopWords({
+    stop,
+    teaser,
+    onRead,
+}: {
+    stop: (typeof experience)[number];
+    teaser: boolean;
+    onRead: () => void;
+}) {
+    return (
+        <>
+            {teaser && <p className={cn(MARK, "mb-4")}>{stop.label}</p>}
+            <h3 className={STOP_TITLE}>
+                <button
+                    type="button"
+                    onClick={onRead}
+                    className="transition-opacity duration-300 [text-align:inherit] hover:opacity-60"
+                >
+                    {stop.title}
+                </button>
+            </h3>
+            {teaser && (
+                <>
+                    <p className="mt-4 line-clamp-3 text-base leading-relaxed text-black/60 xl:text-lg">{stop.story}</p>
+                    <button
+                        type="button"
+                        onClick={onRead}
+                        className="mt-5 inline-flex items-center gap-2 border-b border-current pb-0.5 text-sm font-medium transition-opacity duration-300 hover:opacity-60"
+                    >
+                        Read the story
+                        <Arrow way="right" className="h-4 w-4" />
+                    </button>
+                </>
+            )}
+        </>
+    );
+}
+
+function ReelWords({
+    active,
+    arrived,
+    onRead,
+    teaser = false,
+}: {
+    active: number;
+    arrived: boolean;
+    onRead: () => void;
+    teaser?: boolean;
+}) {
     const stop = experience[active] ?? experience[0];
     return (
         <div aria-live="polite" className="grid">
             {experience.map((s) => (
-                <h3 key={s.title} aria-hidden="true" className={cn(STOP_TITLE, "invisible [grid-area:1/1]")}>
-                    {s.title}
-                </h3>
+                <div key={s.title} aria-hidden="true" className="invisible [grid-area:1/1]">
+                    <StopWords stop={s} teaser={teaser} onRead={onRead} />
+                </div>
             ))}
             <AnimatePresence mode="wait" initial={false}>
                 {arrived && (
-                    <motion.h3
+                    <motion.div
                         key={active}
                         initial={{ opacity: 0, y: 10, filter: "blur(6px)" }}
                         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                         exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
                         transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                        className={cn(STOP_TITLE, "[grid-area:1/1]")}
+                        className="[grid-area:1/1]"
                     >
-                        <button
-                            type="button"
-                            onClick={onRead}
-                            className="transition-opacity duration-300 [text-align:inherit] hover:opacity-60"
-                        >
-                            {stop.title}
-                        </button>
-                    </motion.h3>
+                        <StopWords stop={stop} teaser={teaser} onRead={onRead} />
+                    </motion.div>
                 )}
             </AnimatePresence>
         </div>
+    );
+}
+
+/* Every stop, in order, beside the reel's buttons from `xl` — the centred
+   one marked — each a way straight to it, the short way round the reel. */
+function StopIndex({ active, arrived, onPick }: { active: number; arrived: boolean; onPick: (index: number) => void }) {
+    return (
+        <ol
+            aria-label="All stops"
+            className={cn("hidden transition-opacity duration-500 xl:block", arrived ? "opacity-100" : "opacity-0")}
+        >
+            {experience.map((s, i) => (
+                <li key={s.title}>
+                    <button
+                        type="button"
+                        onClick={() => onPick(i)}
+                        aria-current={i === active ? "step" : undefined}
+                        className={cn(
+                            "flex items-center gap-3 py-1.5 font-mono text-[0.6875rem] uppercase tracking-[0.2em] transition-colors duration-300",
+                            i === active ? "text-black" : "text-black/35 hover:text-black/70"
+                        )}
+                    >
+                        <span className="tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                        {s.label}
+                        <span
+                            aria-hidden="true"
+                            className={cn("h-px bg-current transition-[width] duration-500", i === active ? "w-8" : "w-0")}
+                        />
+                    </button>
+                </li>
+            ))}
+        </ol>
     );
 }
 
@@ -136,29 +213,40 @@ function ReelWords({ active, arrived, onRead }: { active: number; arrived: boole
 const PLACE_AT = 0.85;
 const PLACE_TIME = 0.6;
 
+/* How much faster than as first designed the panel opens and closes from `md`
+   — only a hair: any quicker and the card is open before the eye has
+   followed it there. */
+const DESK_PACE = 1.05;
+
+/* Opening a card from `md`: how long it takes to come forward, in the open's
+   own time — so `FORWARD / DESK_PACE` in real time, 0.67s — on
+   `power3.inOut`. */
+const FORWARD = 0.7;
+
 /* How the other cards go when one is opened: on round the reel and away,
-   together with the card's own growing — over the same stretch and on the
-   same curve — rather than clearing off first and leaving it to open after.
-   On a phone, as long as the photo takes to fill the screen. */
-const LEAVE: CurvedGlassLeave = { delay: 0, duration: 0.75, ease: "power3.inOut" };
+   together with the card's own coming forward — over the very same stretch
+   and on the very same curve — rather than clearing off first and leaving it
+   to open after. On a phone, as long as the photo takes to fill the screen. */
+const LEAVE: CurvedGlassLeave = { delay: 0, duration: FORWARD / DESK_PACE, ease: "power3.inOut" };
 const LEAVE_PHONE: CurvedGlassLeave = { delay: 0.1, duration: 1, ease: "power3.inOut" };
 
-/* The reel's words and buttons, with a card open: away with the other cards,
-   over the same stretch and on the same curve as they go, `LEAVE` — and back
-   with them, and with the card itself, as it is put back down into its place:
-   `PLACE_AT` and `PLACE_TIME` at `DESK_PACE`, on its curve. */
-const WORDS_AWAY = "pointer-events-none opacity-0 duration-[750ms] ease-[cubic-bezier(0.65,0,0.35,1)]";
-const WORDS_BACK = "delay-[810ms] duration-[570ms] ease-[cubic-bezier(0.65,0,0.35,1)]";
+/* The reel's words and buttons, with a card open: away with the card coming
+   forward and the other cards leaving — `FORWARD / DESK_PACE`, 667ms, on
+   `power3.inOut`, which in CSS is cubic-bezier(0.76,0,0.24,1) — and back
+   with them, and with the card itself, as it is put back down into its
+   place: `PLACE_AT` and `PLACE_TIME` at `DESK_PACE`, on the same curve. The
+   quick ways through the reel keep step with the cards the same way — see
+   `QUICK_BACK` and `QUICK_PACE`. */
+const QUART = "ease-[cubic-bezier(0.76,0,0.24,1)]";
+const WORDS_AWAY = cn("pointer-events-none opacity-0 duration-[667ms]", QUART);
+const WORDS_AWAY_QUICK = cn("pointer-events-none opacity-0 duration-[519ms]", QUART);
+const WORDS_BACK = cn("delay-[810ms] duration-[571ms]", QUART);
+const WORDS_BACK_QUICK = cn("delay-[50ms] duration-[700ms]", QUART);
 
 /* At the end of a close the reel's own card is put back under the photo this
    long, in seconds, before the photo goes: the two are the same, so there is
    never a frame with neither. */
 const HANDOFF = 0.05;
-
-/* How much faster than as first designed the panel opens and closes from `md`
-   — only a hair: any quicker and the card is open before the eye has
-   followed it there. */
-const DESK_PACE = 1.05;
 
 /* Going through the reel to the stop either side: how long the card rests
    back down in the reel before the reel turns, and how long at least the
@@ -167,6 +255,16 @@ const DESK_PACE = 1.05;
    hand. */
 const THROUGH_GAP = 0.25;
 const THROUGH_TURN = 0.5;
+
+/* …and from `md`, out of the cinema, without the pauses: the cinema goes as
+   the card goes back down into its place and the other cards come back
+   round it — all of it at once, over this long, in seconds — the reel turns
+   on a stop at once, and the next card comes out as soon as the reel is
+   this near resting on it, in steps, and at this pace rather than
+   `DESK_PACE`. */
+const QUICK_BACK = 0.8;
+const QUICK_NEAR = 0.01;
+const QUICK_PACE = 1.35;
 
 /* A wheel tick or a trackpad swipe with a card open, as on the reel: the
    scroll that makes a step, and the quiet that ends a gesture. */
@@ -283,6 +381,9 @@ export default function ExperienceDialog({
     const [phone, setPhone] = useState(false);
     /* the still could be had — WebGL — or the plain photo stands in for it */
     const [stillLive, setStillLive] = useState(true);
+    /* from `md`, going through the reel to a stop either side, the quick
+       way — see `QUICK_BACK` — for the header to change with its bar */
+    const [quick, setQuick] = useState(false);
 
     useEffect(() => {
         const query = window.matchMedia(PHONE);
@@ -298,11 +399,36 @@ export default function ExperienceDialog({
 
     /* Start fetching the carousel and the still the moment the button is
        reached for, so both are usually there by the time the white has
-       finished spreading. */
+       finished spreading — and the spread's own glass built, so it never
+       holds the white up. */
     const warm = () => {
         loadCarousel();
         loadStill();
+        prepareSpread();
     };
+
+    // And as the button comes near, while the browser has nothing better to
+    // do — a tap on a phone has no hover to go on.
+    const warmNear = useEffectEvent(warm);
+    useEffect(() => {
+        const el = trigger.current;
+        if (!el) return;
+        let idle = 0;
+        const near = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry?.isIntersecting) return;
+                near.disconnect();
+                if (window.requestIdleCallback) idle = window.requestIdleCallback(() => warmNear(), { timeout: 1500 });
+                else warmNear();
+            },
+            { rootMargin: "600px 0px" }
+        );
+        near.observe(el);
+        return () => {
+            near.disconnect();
+            if (idle) window.cancelIdleCallback(idle);
+        };
+    }, []);
 
     const openDialog = async () => {
         if (phase !== "closed" || redirecting) return;
@@ -335,6 +461,7 @@ export default function ExperienceDialog({
         if (!cardOpen) return;
         through.current = null;
         throughCall.current?.kill();
+        setQuick(false);
         setCardOpen(false);
     };
 
@@ -374,21 +501,24 @@ export default function ExperienceDialog({
         });
     };
 
-    // On to the stop either side, on any screen — back through the reel,
-    // exactly as by hand: the open card is put back down into it, the others
-    // coming back round it and the reel's words and buttons with it; the
-    // reel turns on a stop, the next stop's name coming in; and that card
-    // comes out. Nothing else is taken until it is through.
+    // On to the stop either side, on any screen — back through the reel: the
+    // open card is put back down into it, the others coming back round it and
+    // the reel's words and buttons with it; the reel turns on a stop, the
+    // next stop's name coming in; and that card comes out. From `md`, the
+    // quick way — see `QUICK_BACK`. Nothing else is taken until it is
+    // through.
     const shiftCard = (direction: number) => {
         if (!cardOpen || !cardLive.current || through.current !== null) return;
         through.current = direction;
+        setQuick(!window.matchMedia(PHONE).matches);
         setCardOpen(false);
     };
 
     // Once the card is back down in the reel, the reel turns on — let go
     // and still, a moment after; and once it has come to rest on the next
-    // stop, the card there comes out — see the morph. It reads only refs, so
-    // the morph can call it from any render.
+    // stop, the card there comes out — see the morph. From `md` with no
+    // pause either side of the turn, the card coming out as the reel all but
+    // rests. It reads only refs, so the morph can call it from any render.
     const turnOn = () => {
         const direction = through.current;
         const engine = control.current;
@@ -396,22 +526,39 @@ export default function ExperienceDialog({
             through.current = null;
             return;
         }
-        const whenResting = (after: number, then: () => void) => {
+        const fast = !window.matchMedia(PHONE).matches;
+        const whenResting = (after: number, then: () => void, near?: number) => {
             throughCall.current = gsap.delayedCall(after, () => {
                 if (through.current === null) return;
-                if (engine.resting()) then();
-                else whenResting(1 / 30, then);
+                if (engine.resting(near)) then();
+                else whenResting(1 / 60, then, near);
             });
         };
-        whenResting(THROUGH_GAP, () => {
+        whenResting(fast ? 0 : THROUGH_GAP, () => {
             if (direction > 0) engine.next();
             else engine.previous();
-            whenResting(THROUGH_TURN, () => {
-                throughCall.current = null;
-                engine.hold(window.matchMedia(PHONE).matches ? LEAVE_PHONE : LEAVE);
-                setCardOpen(true);
-            });
+            whenResting(
+                fast ? 0.15 : THROUGH_TURN,
+                () => {
+                    throughCall.current = null;
+                    // the others away with the card coming forward, at its pace
+                    engine.hold(fast ? { ...LEAVE, duration: FORWARD / QUICK_PACE } : LEAVE_PHONE);
+                    setCardOpen(true);
+                },
+                fast ? QUICK_NEAR : undefined
+            );
         });
+    };
+
+    // Straight to a stop from the index: the reel turns the short way round
+    // to it, a step at a time in one go.
+    const goTo = (index: number) => {
+        const N = experience.length;
+        const by = ((((index - active) % N) + N + Math.floor(N / 2)) % N) - Math.floor(N / 2);
+        for (let i = 0; i < Math.abs(by); i++) {
+            if (by > 0) control.current?.next();
+            else control.current?.previous();
+        }
     };
 
     const letGo = useEffectEvent(settleSheet);
@@ -576,6 +723,7 @@ export default function ExperienceDialog({
                 : spread("close", { page: el, inner, button: btn }, () => {
                       through.current = null;
                       throughCall.current?.kill();
+                      setQuick(false);
                       setCardOpen(false);
                       setActive(0);
                       setReelCard(null);
@@ -670,8 +818,14 @@ export default function ExperienceDialog({
                 (d > 0 ? story.scrollTop + story.clientHeight < story.scrollHeight - 1 : story.scrollTop > 0);
             if (!going && more) return;
             e.preventDefault();
-            if (going) return;
             const now = performance.now();
+            // A swipe still running on as the next card lands is the same
+            // swipe, not another: it waits for a pause.
+            if (going) {
+                last = now;
+                done = true;
+                return;
+            }
             if (now - last > WHEEL_GAP_MS) {
                 sum = 0;
                 done = false;
@@ -808,7 +962,8 @@ export default function ExperienceDialog({
                 gsap.set(barUp, { yPercent: -100 });
                 gsap.set(barDown, { yPercent: 100 });
             }
-            tl.timeScale(DESK_PACE);
+            // Come to through the reel, a little quicker than by hand.
+            tl.timeScale(through.current !== null ? QUICK_PACE : DESK_PACE);
             // Forward first, as itself, the other cards going round the reel
             // and away as it comes. Then over to the left, the story riding
             // out beside it, and the house lights going down as the bars
@@ -816,7 +971,7 @@ export default function ExperienceDialog({
             // runs them back; the pane last of all, behind the two of them.
             // Every move eases in and settles softly.
             const across = { duration: 1, ease: "expo.inOut" };
-            tl.to(s, { grow: 1, duration: 0.7, ease: "power3.inOut" }, 0)
+            tl.to(s, { grow: 1, duration: FORWARD, ease: "power3.inOut" }, 0)
                 .to(s, { spread: 1, ...across }, 0.7)
                 .to(text, { x: 0, ...across }, 0.7)
                 .to(text, { autoAlpha: 1, duration: 0.5, ease: "power2.out" }, 0.75)
@@ -828,6 +983,26 @@ export default function ExperienceDialog({
                     cardLive.current = true;
                     through.current = null;
                 });
+        } else if (through.current !== null) {
+            // On to a stop either side, from `md`: the cinema goes as the
+            // card goes straight back down into its place and the other cards
+            // come back round it, all at once and on the one curve — the pane
+            // and the photo behind it, and the story, fading first — so the
+            // reel is there, ready to turn, the moment the card is in it.
+            cardLive.current = false;
+            const home = { duration: QUICK_BACK, ease: "power3.inOut" };
+            control.current?.release({ delay: 0.05, duration: QUICK_BACK - 0.1, ease: home.ease });
+            tl.to(s, { fill: 0, pane: 0, duration: 0.35, ease: "power2.in" }, 0)
+                .to(text, { autoAlpha: 0, duration: 0.25, ease: "power2.in" }, 0)
+                .to(text, { x: travel, ...home }, 0)
+                .to(s, { spread: 0, grow: 0, dark: 0, ...home }, 0)
+                .to(lights, { autoAlpha: 0, ...home }, 0)
+                .to(barUp, { yPercent: -100, ...home }, 0)
+                .to(barDown, { yPercent: 100, ...home }, 0)
+                .to(el, { autoAlpha: 0, duration: 0.1 }, QUICK_BACK - 0.1)
+                .add(() => control.current?.cover(false), QUICK_BACK)
+                .set(s, { on: 0 }, QUICK_BACK + HANDOFF)
+                .add(() => turnOn(), QUICK_BACK + HANDOFF);
         } else {
             // Wherever it got to, straight back from there: the pane and the
             // photo behind it first; then the story, fading, rides back in
@@ -994,9 +1169,13 @@ export default function ExperienceDialog({
                                     // started to lift off it
                                     cardOpen
                                         ? // from `md`, only once its bar is
-                                          // most of the way in — see the morph
-                                          "text-white delay-200 md:delay-[1050ms] max-md:[text-shadow:0_1px_10px_rgba(0,0,0,0.55)] max-md:[&_svg]:drop-shadow-[0_1px_6px_rgba(0,0,0,0.55)]"
-                                        : "delay-200 md:delay-500"
+                                          // most of the way in — see the morph;
+                                          // sooner, the quick way through
+                                          cn(
+                                              "text-white delay-200 max-md:[text-shadow:0_1px_10px_rgba(0,0,0,0.55)] max-md:[&_svg]:drop-shadow-[0_1px_6px_rgba(0,0,0,0.55)]",
+                                              quick ? "md:delay-[800ms]" : "md:delay-[1050ms]"
+                                          )
+                                        : cn("delay-200", quick ? "md:delay-300" : "md:delay-500")
                                 )}
                             >
                                 {/* The title and the back arrow share a cell:
@@ -1034,8 +1213,8 @@ export default function ExperienceDialog({
                                     className={cn(
                                         "justify-self-center transition-colors duration-300",
                                         cardOpen
-                                            ? "text-white/60 delay-200 md:delay-[1050ms]"
-                                            : "text-black/55 delay-200 md:delay-500"
+                                            ? cn("text-white/60 delay-200", quick ? "md:delay-[800ms]" : "md:delay-[1050ms]")
+                                            : cn("text-black/55 delay-200", quick ? "md:delay-300" : "md:delay-500")
                                     )}
                                 >
                                     <AnimatePresence mode="wait" initial={false}>
@@ -1125,10 +1304,10 @@ export default function ExperienceDialog({
                                             }}
                                             className={cn(
                                                 "absolute z-10 hidden -translate-y-1/2 transition-[opacity,transform] lg:block",
-                                                cardOpen ? cn(WORDS_AWAY, "-translate-x-10") : WORDS_BACK
+                                                cardOpen ? cn(quick ? WORDS_AWAY_QUICK : WORDS_AWAY, "-translate-x-10") : quick ? WORDS_BACK_QUICK : WORDS_BACK
                                             )}
                                         >
-                                            <ReelWords active={active} arrived={arrived} onRead={openCard} />
+                                            <ReelWords active={active} arrived={arrived} onRead={openCard} teaser />
                                         </div>
                                         <div
                                             style={{
@@ -1136,26 +1315,29 @@ export default function ExperienceDialog({
                                                 top: reelCard.top + reelCard.height / 2,
                                             }}
                                             className={cn(
-                                                "absolute z-10 hidden -translate-y-1/2 flex-col gap-3 transition-[opacity,transform] lg:flex",
-                                                cardOpen ? cn(WORDS_AWAY, "translate-x-10") : WORDS_BACK
+                                                "absolute z-10 hidden -translate-y-1/2 items-center gap-12 transition-[opacity,transform] lg:flex",
+                                                cardOpen ? cn(quick ? WORDS_AWAY_QUICK : WORDS_AWAY, "translate-x-10") : quick ? WORDS_BACK_QUICK : WORDS_BACK
                                             )}
                                         >
-                                            {([-1, 1] as const).map((direction) => (
-                                                <button
-                                                    key={direction}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        direction < 0 ? control.current?.previous() : control.current?.next()
-                                                    }
-                                                    aria-label={direction < 0 ? "Previous stop" : "Next stop"}
-                                                    className={cn(
-                                                        GLASS_BUTTON,
-                                                        "h-14 w-14 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_30px_-12px_rgba(0,0,0,0.35)]"
-                                                    )}
-                                                >
-                                                    <Arrow way={direction < 0 ? "up" : "down"} />
-                                                </button>
-                                            ))}
+                                            <div className="flex flex-col gap-3">
+                                                {([-1, 1] as const).map((direction) => (
+                                                    <button
+                                                        key={direction}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            direction < 0 ? control.current?.previous() : control.current?.next()
+                                                        }
+                                                        aria-label={direction < 0 ? "Previous stop" : "Next stop"}
+                                                        className={cn(
+                                                            GLASS_BUTTON,
+                                                            "h-14 w-14 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_30px_-12px_rgba(0,0,0,0.35)]"
+                                                        )}
+                                                    >
+                                                        <Arrow way={direction < 0 ? "up" : "down"} />
+                                                    </button>
+                                                ))}
+                                            </div>
+                                            <StopIndex active={active} arrived={arrived} onPick={goTo} />
                                         </div>
                                     </>
                                 )}
@@ -1169,7 +1351,7 @@ export default function ExperienceDialog({
                             <div
                                 className={cn(
                                     "relative shrink-0 px-6 pb-[max(2.25rem,env(safe-area-inset-bottom))] pt-5 text-center transition-[opacity,transform] md:pb-12 md:pt-8 lg:hidden",
-                                    cardOpen ? cn(WORDS_AWAY, "translate-y-6") : WORDS_BACK
+                                    cardOpen ? cn(quick ? WORDS_AWAY_QUICK : WORDS_AWAY, "translate-y-6") : quick ? WORDS_BACK_QUICK : WORDS_BACK
                                 )}
                             >
                                 <ReelWords active={active} arrived={arrived} onRead={openCard} />
@@ -1355,6 +1537,29 @@ export default function ExperienceDialog({
                                                 </p>
                                             </div>
                                         </div>
+
+                                        {/* What, where or with whom, and how
+                                            long — three short facts along the
+                                            foot, a line over them; on a phone,
+                                            after the story. */}
+                                        <dl className="mt-8 flex shrink-0 justify-between gap-x-4 border-t border-white/15 pt-4 md:mt-5 lg:mt-6 lg:gap-x-8 lg:pt-5">
+                                            {/* first to the left edge and last
+                                                to the right, under the label
+                                                and the dates above */}
+                                            {stop.facts.map((fact) => (
+                                                <div
+                                                    key={fact.label}
+                                                    className="min-w-0 last:text-right [&:not(:first-child):not(:last-child)]:text-center"
+                                                >
+                                                    <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-white/50">
+                                                        {fact.label}
+                                                    </dt>
+                                                    <dd className="mt-1.5 text-sm leading-snug text-white/90 lg:text-base">
+                                                        {fact.value}
+                                                    </dd>
+                                                </div>
+                                            ))}
+                                        </dl>
                                     </div>
                                 </div>
                             </article>
