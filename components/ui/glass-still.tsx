@@ -403,6 +403,12 @@ function createStill(
     const scene = new THREE.Scene();
     scene.add(new THREE.Mesh(geometry, material));
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    // The graphics driver takes its time over a shader this size the first
+    // time it meets it — the best part of two seconds on a first visit, the
+    // page stuck all the while. Built now, off to one side where the browser
+    // can, it is long done by the time a card is opened, instead of being
+    // done on that click.
+    renderer.compileAsync(scene, camera).catch(() => undefined);
 
     let W = 1;
     let H = 1;

@@ -51,8 +51,9 @@ export type CurvedGlassHandle = {
         laid over it draws as well — so there are never two. */
     cover: (on: boolean) => void;
     /** Whether it is at rest on a card: let go, and neither turning nor
-        being dragged. */
-    resting: () => boolean;
+        being dragged — or, given `near`, within that much of a card of
+        resting on it. */
+    resting: (near?: number) => boolean;
 };
 
 /* The cards' shape, width over height, unless told otherwise: a website's
@@ -145,6 +146,10 @@ const ENTRY_RISE = 0.35;
    as stopped — when `onArrive` is told, so whatever waits for it comes in as
    the card comes to rest. */
 const ENTRY_SETTLE = 0.8;
+
+/* How long, in milliseconds, the way in waits on the shaders being built
+   before it starts regardless — see `whenBuilt`. */
+const BUILD_WAIT = 1500;
 
 /* The light that sweeps across the centred card: how long it takes to
    cross, how long the card rests before the next, and how long after a card
@@ -497,6 +502,21 @@ function createTrack(mount: HTMLElement, o: Options) {
     });
     postScene.add(new THREE.Mesh(postGeometry, postMaterial));
 
+    // The graphics driver takes its time over a shader the first time it
+    // meets one — near half a second for these on a first visit, the page
+    // stuck all the while. So both are built off to one side first, where
+    // the browser can — the cards' as they are drawn, into the texture — and
+    // nothing is drawn, and the way in does not start, until they are; or,
+    // should that never be heard back, a moment on regardless.
+    let built = false;
+    renderer.setRenderTarget(rt);
+    const buildCards = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    const whenBuilt = Promise.race([
+        Promise.all([buildCards, renderer.compileAsync(postScene, postCamera)]),
+        new Promise((done) => window.setTimeout(done, BUILD_WAIT)),
+    ]).catch(() => undefined);
+
     // The layout, in CSS pixels: the camera is set so that one unit on the
     // plane of the centred card is one pixel on screen.
     let W = 1;
@@ -595,6 +615,8 @@ function createTrack(mount: HTMLElement, o: Options) {
         Object.assign(intro, { spin: -ENTRY_TURN, drop: (vertical ? cardW : cardH) * ENTRY_RISE, glass: 0 });
         entry = gsap
             .timeline({
+                // held until the shaders are built — see `whenBuilt`
+                paused: true,
                 onComplete: () => {
                     entering = false;
                 },
@@ -604,6 +626,12 @@ function createTrack(mount: HTMLElement, o: Options) {
             .to(intro, { glass: 1, duration: 0.7, ease: "power2.inOut" }, ENTRY_TIME * 0.6)
             .call(arrive, undefined, ENTRY_TIME * ENTRY_SETTLE);
     }
+    let gone = false;
+    whenBuilt.then(() => {
+        if (gone) return;
+        built = true;
+        entry?.play();
+    });
 
     // How far the centred card has come forward, 0..1 — see the tick; and,
     // while it is opened over, how far the others have parted from it.
@@ -797,7 +825,7 @@ function createTrack(mount: HTMLElement, o: Options) {
     // frame is painted — it never shows blank in between.
     const observer = new ResizeObserver(() => {
         measure();
-        draw();
+        if (built) draw();
     });
     observer.observe(mount);
 
@@ -812,6 +840,8 @@ function createTrack(mount: HTMLElement, o: Options) {
         frame = requestAnimationFrame(tick);
         const dt = Math.min(64, now - last);
         last = now;
+        // Nothing to draw with until the shaders are built.
+        if (!built) return;
         const k = (ease: number) => 1 - Math.pow(1 - ease, dt / (1000 / 60));
 
         if (!dragging) {
@@ -984,8 +1014,9 @@ function createTrack(mount: HTMLElement, o: Options) {
             covered = on;
             dirty = true;
         },
-        resting: () => !entering && !opened && !dragging && Math.abs(target - scroll) < REST,
+        resting: (near = REST) => !entering && !opened && !dragging && Math.abs(target - scroll) < near,
         destroy: () => {
+            gone = true;
             cancelAnimationFrame(frame);
             entry?.kill();
             parting?.kill();

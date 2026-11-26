@@ -111,17 +111,33 @@ void main() {
  * whole screen, for as long as the spread lasts, drawing nothing but the rim
  * — the page under it is never bent, only the white's own edge. Null where
  * WebGL cannot be had; the white spreads on its own then.
+ *
+ * Made once and kept, and made ahead — see `prepareSpread` — because the
+ * graphics driver takes its time over a shader the first time it meets one
+ * (a fifth of a second and more on a first visit), and a spread that had to
+ * wait for it would start with the page stuck. Where the browser can, the
+ * shader is built off to one side meanwhile; asked for before it is done,
+ * it is waited for then, as it always was.
  */
-function glassRim(x: number, y: number) {
+type Rim = {
+    show: (x: number, y: number) => void;
+    draw: (r: number, s: number, t: number) => void;
+    hide: () => void;
+    lost: () => boolean;
+};
+
+function makeRim(): Rim | null {
     const canvas = document.createElement("canvas");
     const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) return null;
+    // Asked for, so the shader is built off to one side where it can be.
+    gl.getExtension("KHR_parallel_shader_compile");
     const shader = (type: number, source: string) => {
         const s = gl.createShader(type);
         if (!s) return null;
         gl.shaderSource(s, source);
         gl.compileShader(s);
-        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+        return s;
     };
     const vs = shader(gl.VERTEX_SHADER, VERTEX);
     const fs = shader(gl.FRAGMENT_SHADER, FRAGMENT);
@@ -129,53 +145,105 @@ function glassRim(x: number, y: number) {
     if (!vs || !fs || !program) return null;
     gl.attachShader(program, vs);
     gl.attachShader(program, fs);
+    // Not asked whether it worked yet: asking is what makes the page wait.
+    // Sent on its way now, rather than whenever it is next needed.
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-    gl.useProgram(program);
+    gl.flush();
 
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const position = gl.getAttribLocation(program, "aPosition");
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(window.innerWidth * dpr);
-    canvas.height = Math.round(window.innerHeight * dpr);
     canvas.setAttribute("aria-hidden", "true");
     // Over the page it opens, the page's own z-index and one more.
     canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:111";
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    document.body.appendChild(canvas);
 
-    const at = (name: string) => gl.getUniformLocation(program, name);
-    gl.uniform2f(at("uRes"), canvas.width, canvas.height);
-    gl.uniform2f(at("uCentre"), x * dpr, y * dpr);
-    gl.uniform1f(at("uPx"), dpr);
-    gl.uniform1f(at("uPad"), GLASS_PAD * dpr);
-    gl.uniform1f(at("uRim"), GLASS_RIM * dpr);
-    gl.uniform1f(at("uBend"), GLASS_BEND * dpr);
-    gl.uniform1f(at("uFrost"), GLASS_FROST * dpr);
-    gl.uniform1f(at("uSplit"), SPLIT * dpr);
-    const radius = at("uRadius");
-    const swell = at("uSwell");
-    const time = at("uTime");
+    // Everything that needs the shader built, once it is — false if it
+    // could not be.
+    type Uniform = WebGLUniformLocation | null;
+    let set: { radius: Uniform; swell: Uniform; time: Uniform; at: (name: string) => Uniform } | null | false = null;
+    const ready = () => {
+        if (set !== null) return set;
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return (set = false);
+        gl.useProgram(program);
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const position = gl.getAttribLocation(program, "aPosition");
+        gl.enableVertexAttribArray(position);
+        gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+        const at = (name: string) => gl.getUniformLocation(program, name);
+        return (set = { radius: at("uRadius"), swell: at("uSwell"), time: at("uTime"), at });
+    };
+    let dpr = 1;
 
     return {
-        draw: (r: number, s: number, t: number) => {
-            gl.uniform1f(radius, r * dpr);
-            gl.uniform1f(swell, s * dpr);
-            gl.uniform1f(time, t);
+        show: (x, y) => {
+            const s = ready();
+            if (!s) return;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.round(window.innerWidth * dpr);
+            canvas.height = Math.round(window.innerHeight * dpr);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.uniform2f(s.at("uRes"), canvas.width, canvas.height);
+            gl.uniform2f(s.at("uCentre"), x * dpr, y * dpr);
+            gl.uniform1f(s.at("uPx"), dpr);
+            gl.uniform1f(s.at("uPad"), GLASS_PAD * dpr);
+            gl.uniform1f(s.at("uRim"), GLASS_RIM * dpr);
+            gl.uniform1f(s.at("uBend"), GLASS_BEND * dpr);
+            gl.uniform1f(s.at("uFrost"), GLASS_FROST * dpr);
+            gl.uniform1f(s.at("uSplit"), SPLIT * dpr);
+            document.body.appendChild(canvas);
+        },
+        draw: (r, sw, t) => {
+            const s = ready();
+            if (!s) return;
+            gl.uniform1f(s.radius, r * dpr);
+            gl.uniform1f(s.swell, sw * dpr);
+            gl.uniform1f(s.time, t);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         },
-        destroy: () => {
-            gl.deleteProgram(program);
-            gl.deleteBuffer(buffer);
-            gl.getExtension("WEBGL_lose_context")?.loseContext();
+        hide: () => {
+            gl.clear(gl.COLOR_BUFFER_BIT);
             canvas.remove();
         },
+        lost: () => gl.isContextLost(),
     };
+}
+
+let rimMade: Rim | null | undefined;
+
+/**
+ * Builds the spread's glass ahead of the click that needs it — on the way to
+ * the button, say — so the white never waits on it. Safe to call as often as
+ * anything likes: it is built once, and again only if the browser has had to
+ * take it away.
+ */
+export function prepareSpread() {
+    if (typeof window === "undefined" || !motionEnabled()) return null;
+    if (rimMade === undefined || rimMade?.lost()) rimMade = makeRim();
+    return rimMade;
+}
+
+/* It is small, so it is simply built as soon as the page has a moment to
+   spare once the hero's open is over — then no click, hovered first or not,
+   waits on it, and the open never loses a frame to it. */
+if (typeof window !== "undefined") {
+    const root = document.documentElement;
+    const soon = () =>
+        window.requestIdleCallback ? window.requestIdleCallback(() => prepareSpread(), { timeout: 4000 }) : prepareSpread();
+    if (root.dataset.intro === "off") soon();
+    else {
+        const watch = new MutationObserver(() => {
+            if (root.dataset.intro !== "off") return;
+            watch.disconnect();
+            soon();
+        });
+        watch.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
+    }
+}
+
+function glassRim(x: number, y: number) {
+    const rim = prepareSpread();
+    if (!rim) return null;
+    rim.show(x, y);
+    return { draw: rim.draw, destroy: rim.hide };
 }
 
 /**

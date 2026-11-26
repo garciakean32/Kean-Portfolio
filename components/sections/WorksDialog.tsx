@@ -11,7 +11,7 @@ import { works, type Work } from "@/lib/data";
 import { useBackToClose } from "@/lib/history";
 import { setCovered, useIsomorphicLayoutEffect } from "@/lib/motion";
 import { centreOn, scrollToSection } from "@/lib/sections";
-import { spread, useHoldPage } from "@/lib/spread";
+import { prepareSpread, spread, useHoldPage } from "@/lib/spread";
 import { cn } from "@/lib/utils";
 
 /* three.js and the carousel, fetched when the button is first reached for
@@ -268,10 +268,37 @@ export default function WorksDialog({
        finished spreading. */
     const warm = () => {
         loadCarousel();
+        prepareSpread();
         drawing.current ??= Promise.all([drawNextCard(1600, 1000), drawNextCard(860, 1864)])
             .then(([wide, tall]) => setFaces({ wide, tall }))
             .catch(() => undefined);
     };
+
+    // The carousel and the spread's glass as the button comes near too, while
+    // the browser has nothing better to do — a tap on a phone has no hover.
+    useEffect(() => {
+        const el = trigger.current;
+        if (!el) return;
+        let idle = 0;
+        const fetchAhead = () => {
+            loadCarousel();
+            prepareSpread();
+        };
+        const near = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry?.isIntersecting) return;
+                near.disconnect();
+                if (window.requestIdleCallback) idle = window.requestIdleCallback(fetchAhead, { timeout: 1500 });
+                else fetchAhead();
+            },
+            { rootMargin: "600px 0px" }
+        );
+        near.observe(el);
+        return () => {
+            near.disconnect();
+            if (idle) window.cancelIdleCallback(idle);
+        };
+    }, []);
 
     const openDialog = async () => {
         if (phase !== "closed" || redirecting) return;
