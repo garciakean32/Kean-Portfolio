@@ -125,6 +125,15 @@ export type Work = {
 
 export const works: Work[] = [
     {
+        title: "Blessed Community Church",
+        url: "https://blessed-community-church.vercel.app",
+        description:
+            "A home online for a family of local churches — the message told plainly, every branch's gatherings and times, testimonies members write and share by link or QR code, prayer requests and giving.",
+        image: "/images/works/blessed-community-church.jpg",
+        imageMobile: "/images/works/blessed-community-church-mobile.jpg",
+        status: "live",
+    },
+    {
         title: "K4 Threads",
         url: "https://k4threads.vercel.app",
         description:
