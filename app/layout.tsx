@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import PressBounce from "@/components/shared/PressBounce";
 import Providers from "@/components/shared/Providers";
@@ -16,9 +17,14 @@ const inter = Inter({
     display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-    subsets: ["latin"],
-    weight: ["400", "500"],
+/* Kept in the repo rather than fetched from Google at build time: on
+   2026-12-02 a deploy failed on a stylesheet Google served for this one
+   font. Its latin files (OFL), the only subset the page uses. */
+const jetbrainsMono = localFont({
+    src: [
+        { path: "./fonts/jetbrains-mono-latin-400.woff2", weight: "400", style: "normal" },
+        { path: "./fonts/jetbrains-mono-latin-500.woff2", weight: "500", style: "normal" },
+    ],
     variable: "--font-mono",
     display: "swap",
 });
