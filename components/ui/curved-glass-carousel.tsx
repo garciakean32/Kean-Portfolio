@@ -491,6 +491,8 @@ function createTrack(mount: HTMLElement, o: Options) {
         const was = pictures[playing.at];
         if (was?.video) {
             was.video.pause();
+            video.disablePictureInPicture = true;
+            video.disableRemotePlayback = true;
             was.live = false;
         }
         playing.at = index;

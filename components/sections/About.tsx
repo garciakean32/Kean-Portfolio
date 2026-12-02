@@ -343,14 +343,64 @@ export function Experience() {
  * once it is all the way off the screen, so coming back up it is already at
  * its first frame, waiting, and simply plays. Not played at all where motion
  * is unwanted.
+ *
+ * The video itself never joins the page. A browser hangs its own buttons on
+ * any `<video>` it can see (pop out, skip), so this one plays unattached and
+ * its frames are painted onto a canvas, cropped as `object-cover object-top`.
  */
 function OpeningVideo({ src }: { src: string }) {
-    const video = useRef<HTMLVideoElement>(null);
+    const canvas = useRef<HTMLCanvasElement>(null);
     const [shown, setShown] = useState(false);
 
     useEffect(() => {
-        const v = video.current;
-        if (!v || !motionEnabled()) return;
+        const c = canvas.current;
+        const ctx = c?.getContext("2d");
+        if (!c || !ctx || !motionEnabled()) return;
+
+        const v = document.createElement("video");
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = "none";
+        v.src = src;
+
+        const paint = () => {
+            const { videoWidth: vw, videoHeight: vh } = v;
+            if (!vw || !vh || !c.width || !c.height) return;
+            const scale = Math.max(c.width / vw, c.height / vh);
+            ctx.drawImage(v, (c.width - vw * scale) / 2, 0, vw * scale, vh * scale);
+        };
+        const fit = () => {
+            const dpr = window.devicePixelRatio || 1;
+            c.width = Math.round(c.clientWidth * dpr);
+            c.height = Math.round(c.clientHeight * dpr);
+            paint();
+        };
+
+        // Painted every frame only while it is playing.
+        let frame = 0;
+        const run = () => {
+            paint();
+            frame = requestAnimationFrame(run);
+        };
+        // `playing` comes again after every stall, and one loop is enough.
+        const start = () => {
+            cancelAnimationFrame(frame);
+            run();
+        };
+        const halt = () => {
+            cancelAnimationFrame(frame);
+            paint();
+        };
+        const first = () => {
+            paint();
+            setShown(true);
+        };
+        v.addEventListener("loadeddata", first);
+        v.addEventListener("seeked", paint);
+        v.addEventListener("playing", start);
+        v.addEventListener("pause", halt);
+        v.addEventListener("ended", halt);
+
         // Wound back and waiting to be seen.
         let armed = true;
         const near = new IntersectionObserver(
@@ -375,27 +425,35 @@ function OpeningVideo({ src }: { src: string }) {
             v.currentTime = 0;
             armed = true;
         });
-        near.observe(v);
-        seen.observe(v);
-        gone.observe(v);
+        const resize = new ResizeObserver(fit);
+        fit();
+        near.observe(c);
+        seen.observe(c);
+        gone.observe(c);
+        resize.observe(c);
         return () => {
             near.disconnect();
             seen.disconnect();
             gone.disconnect();
+            resize.disconnect();
+            cancelAnimationFrame(frame);
+            v.removeEventListener("loadeddata", first);
+            v.removeEventListener("seeked", paint);
+            v.removeEventListener("playing", start);
+            v.removeEventListener("pause", halt);
+            v.removeEventListener("ended", halt);
+            v.pause();
+            v.removeAttribute("src");
+            v.load();
         };
-    }, []);
+    }, [src]);
 
     return (
-        <video
-            ref={video}
-            src={src}
-            muted
-            playsInline
-            preload="none"
+        <canvas
+            ref={canvas}
             aria-hidden="true"
-            onLoadedData={() => setShown(true)}
             className={cn(
-                "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ease-out",
+                "pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-500 ease-out",
                 shown ? "opacity-100" : "opacity-0"
             )}
         />
