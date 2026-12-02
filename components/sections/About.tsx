@@ -489,7 +489,7 @@ export function Works() {
             </div>
 
             {latest && (
-                <RevealBlock className="mx-auto w-full max-w-xl lg:col-span-6 lg:col-start-7 lg:mx-0 lg:max-w-none">
+                <RevealBlock className="mx-auto w-full max-w-(--container-xl) lg:col-span-6 lg:col-start-7 lg:mx-0 lg:max-w-none">
                     <GlassFrame inner="aspect-[16/10]">
                         <Image
                             src={latest.image}

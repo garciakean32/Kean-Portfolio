@@ -220,7 +220,7 @@ export default function Contact() {
                     and kept to a readable width there. */}
                 <div
                     data-anim="fade"
-                    className="js-soft relative mx-auto w-full max-w-2xl lg:col-span-5 lg:col-start-8 lg:max-w-none"
+                    className="js-soft relative mx-auto w-full max-w-(--container-2xl) lg:col-span-5 lg:col-start-8 lg:max-w-none"
                 >
                     {status === "sent" ? (
                         <div className="confirm-rise" role="status">

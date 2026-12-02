@@ -103,7 +103,7 @@ export default function VideoIntro() {
                         section={scope}
                         head={head}
                         around={introVideo.src ? null : <FilmSet />}
-                        className="mx-auto w-full max-w-3xl translate-x-[calc(var(--rail)/2)]"
+                        className="mx-auto w-full max-w-(--container-3xl) translate-x-[calc(var(--rail)/2)]"
                     >
                         <div className="relative aspect-video w-full overflow-hidden rounded-md border border-rule bg-paper-3">
                             {introVideo.src ? (
