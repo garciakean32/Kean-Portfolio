@@ -1,4 +1,5 @@
 import { TextMorph } from "@/components/ui/text-morph";
+import { Arrow } from "@/components/shared/Arrow";
 
 /* The white pill a home page section opens its own page with — "View my
    experience", "View my works" — the same on a button and on a link. */
@@ -35,7 +36,7 @@ export function PageButtonLabel({ label, busy }: { label: string; busy: boolean 
                     <span className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-black/20 border-t-black" />
                 ) : (
                     <span className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
-                        ↗
+                        <Arrow to="up-right" />
                     </span>
                 )}
             </span>

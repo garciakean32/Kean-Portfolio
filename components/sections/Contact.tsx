@@ -9,6 +9,7 @@ import { LabelInput } from "@/components/ui/label-input";
 import { personal } from "@/lib/data";
 import { dropLine, type Pt2 } from "@/lib/hand";
 import { fadeUp, gsap, motionEnabled, useGsap } from "@/lib/motion";
+import { Arrow } from "@/components/shared/Arrow";
 
 type Status = "idle" | "sending" | "sent" | "error";
 type Field = "name" | "email" | "message";
@@ -294,7 +295,7 @@ export default function Contact() {
                                 >
                                     {status === "sending" ? "Sending" : "Send message"}
                                     <span className="transition-transform duration-300 group-hover:translate-x-1">
-                                        →
+                                        <Arrow to="right" />
                                     </span>
                                 </button>
 

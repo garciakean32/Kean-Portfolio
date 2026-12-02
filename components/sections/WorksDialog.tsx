@@ -13,6 +13,7 @@ import { setCovered, useIsomorphicLayoutEffect } from "@/lib/motion";
 import { centreOn, scrollToSection } from "@/lib/sections";
 import { prepareSpread, spread, useHoldPage } from "@/lib/spread";
 import { cn } from "@/lib/utils";
+import { Arrow as GlyphArrow } from "@/components/shared/Arrow";
 
 /* three.js and the carousel, fetched when the button is first reached for
    rather than with the rest of the page. */
@@ -475,7 +476,7 @@ export default function WorksDialog({
                                                     "inline-block whitespace-nowrap tracking-[0.12em] transition-colors duration-300 hover:text-black sm:tracking-[0.2em]"
                                                 )}
                                             >
-                                                {new URL(slide.work.url).host} ↗
+                                                {new URL(slide.work.url).host} <GlyphArrow to="up-right" />
                                                 <span className="sr-only"> (opens in a new tab)</span>
                                             </a>
                                         ) : (
@@ -487,7 +488,7 @@ export default function WorksDialog({
                                                     "inline-block whitespace-nowrap tracking-[0.12em] transition-colors duration-300 hover:text-black sm:tracking-[0.2em]"
                                                 )}
                                             >
-                                                Get in touch →
+                                                Get in touch <GlyphArrow to="right" />
                                             </button>
                                         )}
                                     </motion.div>

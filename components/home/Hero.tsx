@@ -7,6 +7,7 @@ import SectionLink from "@/components/shared/SectionLink";
 import { heroList } from "@/lib/data";
 import { claimIntro, endIntro, revealChrome } from "@/lib/intro";
 import { EASE, gsap, motionEnabled, useGsap } from "@/lib/motion";
+import { Arrow } from "@/components/shared/Arrow";
 
 /** Hard fringe at a given split, in pixels — the text-side equivalent of the
     portrait's own split, and driven off the same kind of rolled intensity
@@ -714,10 +715,10 @@ export default function Hero() {
                                     className="relative z-10 h-8 w-8 shrink-0 overflow-hidden rounded-full text-accent"
                                 >
                                     <span className="absolute inset-0 grid place-items-center transition-transform duration-500 ease-out group-hover:translate-x-8">
-                                        →
+                                        <Arrow to="right" />
                                     </span>
                                     <span className="absolute inset-0 grid -translate-x-8 place-items-center transition-transform duration-500 ease-out group-hover:translate-x-0">
-                                        →
+                                        <Arrow to="right" />
                                     </span>
                                 </span>
                             </SectionLink>

@@ -10,6 +10,7 @@ import { useBackToClose } from "@/lib/history";
 import { getLenis } from "@/lib/lenis";
 import { drawPage, pdfPage } from "@/lib/pdf";
 import { cn } from "@/lib/utils";
+import { Arrow } from "@/components/shared/Arrow";
 
 /** How long the exit animation is given before the dialog is dropped anyway. */
 const EXIT_FALLBACK = 400;
@@ -345,7 +346,7 @@ export default function ResumeButton({ className }: { className?: string }) {
                                 >
                                     Download
                                     <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">
-                                        ↓
+                                        <Arrow to="down" />
                                     </span>
                                 </button>
                                 <button
@@ -398,7 +399,7 @@ export default function ResumeButton({ className }: { className?: string }) {
                                         >
                                             Yes
                                             <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">
-                                                ↓
+                                                <Arrow to="down" />
                                             </span>
                                         </a>
                                     </div>

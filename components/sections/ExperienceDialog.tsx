@@ -20,6 +20,7 @@ import { gsap, motionEnabled, setCovered, useIsomorphicLayoutEffect } from "@/li
 import { centreOn } from "@/lib/sections";
 import { prepareSpread, spread, useHoldPage } from "@/lib/spread";
 import { cn } from "@/lib/utils";
+import { Arrow as GlyphArrow } from "@/components/shared/Arrow";
 
 /* WebGL and all of three.js, fetched when the button is first reached for
    rather than with the rest of the page — the works' own carousel, turned on
@@ -1584,7 +1585,7 @@ export default function ExperienceDialog({
                                     tabIndex={cardOpen ? 0 : -1}
                                     className="inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-white/80 active:bg-white/10"
                                 >
-                                    <span aria-hidden="true">↑</span> Previous
+                                    <GlyphArrow to="up" /> Previous
                                 </button>
                                 <span data-reel className="tabular-nums text-white/45">
                                     {counter}
@@ -1595,7 +1596,7 @@ export default function ExperienceDialog({
                                     tabIndex={cardOpen ? 0 : -1}
                                     className="inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-white/80 active:bg-white/10"
                                 >
-                                    Next <span aria-hidden="true">↓</span>
+                                    Next <GlyphArrow to="down" />
                                 </button>
                             </nav>
                         </div>
