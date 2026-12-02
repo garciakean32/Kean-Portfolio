@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppWindow } from "lucide-react";
-import type { CardRect, CurvedGlassHandle, CurvedGlassItem } from "@/components/ui/curved-glass-carousel";
+import type { CurvedGlassHandle, CurvedGlassItem } from "@/components/ui/curved-glass-carousel";
 import { PAGE_BUTTON, PageButtonLabel } from "@/components/shared/PageButton";
 import { works, type Work } from "@/lib/data";
 import { useBackToClose } from "@/lib/history";
@@ -43,24 +43,6 @@ const STATUS: Record<Work["status"], string> = {
 const MARK = "font-mono text-[0.6875rem] uppercase tracking-[0.2em] text-black/55";
 
 const pad = (n: number) => String(n).padStart(2, "0");
-
-/* An arrow for the buttons either side — the same line as the X. */
-function Arrow({ back = false }: { back?: boolean }) {
-    return (
-        <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="h-5 w-5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        >
-            <path d={back ? "M19 12H5M11 6l-6 6 6 6" : "M5 12h14M13 6l6 6-6 6"} />
-        </svg>
-    );
-}
 
 /* What is said under the centred card: a work's name and what it is; or, for
    a "your site next?" card, the offer. Words only — the card itself is what
@@ -206,8 +188,7 @@ type Phase = "closed" | "opening" | "open" | "closing";
  * curved glass carousel across the middle, as big as the screen allows, the
  * centred one whole with nothing laid over it, where it lives online just
  * above it, and its name and what it is centred underneath, changing with
- * it. Arrows either side, a drag, a swipe, a wheel or the arrow keys move it
- * on. The centred card comes forward under the mouse or a held finger, and
+ * it. A drag, a swipe, a wheel or the arrow keys move it on. The centred card comes forward under the mouse or a held finger, and
  * it and its address both open the site itself, in a new tab; a "your site
  * next?" card folds the page away and takes the reader to the contact form
  * instead.
@@ -239,7 +220,6 @@ export default function WorksDialog({
     const [phase, setPhase] = useState<Phase>("closed");
     const [faces, setFaces] = useState<{ wide: string; tall: string } | null>(null);
     const [active, setActive] = useState(0);
-    const [card, setCard] = useState<CardRect | null>(null);
     /* the cards have come to rest at the end of their way in */
     const [arrived, setArrived] = useState(false);
     const [redirecting, setRedirecting] = useState(false);
@@ -367,7 +347,6 @@ export default function WorksDialog({
                   })
                 : spread("close", { page: el, inner, button: btn }, () => {
                       setActive(0);
-                      setCard(null);
                       setArrived(false);
                       setPhase("closed");
                       onClosed?.();
@@ -519,7 +498,7 @@ export default function WorksDialog({
                             {/* From `lg`, the bottom corners: how far through,
                                 and the centred work's status — a "your site
                                 next?" card has none. Below it, both go under
-                                the words, with the arrows. */}
+                                the words. */}
                             <span
                                 aria-hidden="true"
                                 className={cn(MARK, "absolute bottom-7 left-8 z-20 hidden tabular-nums lg:block")}
@@ -545,10 +524,8 @@ export default function WorksDialog({
                             {/* The carousel, under the top corners and filling
                                 the screen down to the words. Mounted once the
                                 white has finished spreading, so its own turn-in
-                                plays in full view. From `lg` the buttons either
-                                side are placed from where the centred card
-                                actually is; nothing is laid over the card
-                                itself. */}
+                                plays in full view. Nothing is laid over the
+                                card itself. */}
                             <div className="relative mt-16 min-h-0 flex-1 md:mt-20">
                                 {items && (phase === "open" || phase === "closing") && (
                                     <CurvedGlassCarousel
@@ -557,7 +534,6 @@ export default function WorksDialog({
                                         aspect={phone ? PHONE_ASPECT : undefined}
                                         controlRef={control}
                                         onActiveChange={setActive}
-                                        onCardRect={setCard}
                                         onCardClick={openSlide}
                                         onArrive={() => setArrived(true)}
                                         wheelTarget={dialog}
@@ -565,22 +541,6 @@ export default function WorksDialog({
                                     />
                                 )}
 
-                                {card &&
-                                    ([-1, 1] as const).map((direction) => (
-                                        <button
-                                            key={direction}
-                                            type="button"
-                                            onClick={() => (direction < 0 ? control.current?.previous() : control.current?.next())}
-                                            aria-label={direction < 0 ? "Previous work" : "Next work"}
-                                            style={{ top: card.top + card.height / 2 }}
-                                            className={cn(
-                                                "absolute z-10 hidden h-14 w-14 -translate-y-1/2 place-items-center rounded-full border border-black/10 bg-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_30px_-12px_rgba(0,0,0,0.35)] backdrop-blur-md transition-colors duration-300 hover:bg-white lg:grid",
-                                                direction < 0 ? "left-6" : "right-6"
-                                            )}
-                                        >
-                                            <Arrow back={direction < 0} />
-                                        </button>
-                                    ))}
                             </div>
 
                             {/* The centred work's name and what it is, changing
@@ -596,10 +556,10 @@ export default function WorksDialog({
                                 change size with it — and the whole row being
                                 laid out afresh reads as a nudge and a blink.
 
-                                Below `lg`, under the words: the arrows either
-                                side of how far through, and under them the
-                                status — in a line of its own that keeps its
-                                height whether a card has one or not. */}
+                                Below `lg`, under the words: how far through,
+                                and under it the status — in a line of its own
+                                that keeps its height whether a card has one or
+                                not. */}
                             <div className="relative shrink-0 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-center sm:pt-4 md:pt-6 lg:pb-20">
                                 <div aria-live="polite" className="grid">
                                     {SLIDES.map((s, i) => (
@@ -624,24 +584,10 @@ export default function WorksDialog({
                                 </div>
 
                                 <div className="mt-3 flex items-center justify-center gap-6 sm:mt-5 lg:hidden">
-                                    {([-1, 1] as const).map((direction) => (
-                                        <button
-                                            key={direction}
-                                            type="button"
-                                            onClick={() => (direction < 0 ? control.current?.previous() : control.current?.next())}
-                                            aria-label={direction < 0 ? "Previous work" : "Next work"}
-                                            className={cn(
-                                                "grid h-11 w-11 place-items-center rounded-full border border-black/10 bg-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_24px_-12px_rgba(0,0,0,0.35)] backdrop-blur-md transition-colors duration-300 hover:bg-white",
-                                                direction > 0 && "order-last"
-                                            )}
-                                        >
-                                            <Arrow back={direction < 0} />
-                                        </button>
-                                    ))}
-                                    {/* On a phone the status sits under how far through,
-                                        between the arrows, rather than on a line of its
-                                        own — every line under the cards is room the
-                                        card itself could have. */}
+                                    {/* On a phone the status sits right under how far
+                                        through rather than on a line of its own — every
+                                        line under the cards is room the card itself
+                                        could have. */}
                                     <div className="flex flex-col items-center gap-1.5">
                                         <span aria-hidden="true" className={cn(MARK, "tabular-nums")}>
                                             {pad(active + 1)} / {pad(SLIDES.length)}

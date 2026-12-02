@@ -44,13 +44,9 @@ const STILLS = experience.map((stop) => stop.image);
 /* The small marks round the edges — the works' own. */
 const MARK = "font-mono text-[0.6875rem] uppercase tracking-[0.2em] text-black/55";
 
-/* The reel's buttons: the works' glass ones. */
-const GLASS_BUTTON =
-    "grid place-items-center rounded-full border border-black/10 bg-white/55 backdrop-blur-md transition-colors duration-300 hover:bg-white";
-
 type Phase = "closed" | "opening" | "open" | "closing";
 
-/* An arrow the header's back, the open card's sides and the reel's buttons
+/* An arrow the header's back and the open card's sides
    are drawn with — the same box, line and ends — pointing whichever way it
    is told. */
 const ARROWS = {
@@ -173,7 +169,7 @@ function ReelWords({
     );
 }
 
-/* Every stop, in order, beside the reel's buttons from `xl` — the centred
+/* Every stop, in order, beside the reel from `xl` — the centred
    one marked — each a way straight to it, the short way round the reel. */
 function StopIndex({ active, arrived, onPick }: { active: number; arrived: boolean; onPick: (index: number) => void }) {
     return (
@@ -312,8 +308,8 @@ function rubber(by: number, size: number) {
  * stop's dates and the way out along the top; how far through and what the
  * stop was in the bottom corners; and its name and the start of its story
  * beside it from `lg`, or under it, coming in as the cards come to rest. A
- * wheel tick, a swipe or a drag up or down, the arrows, or the arrow keys
- * move it on; the cards cannot be touched until they are in.
+ * wheel tick, a swipe or a drag up or down, or the arrow keys move it
+ * on; the cards cannot be touched until they are in.
  *
  * Opening a card brings it forward as itself, glass and all, the reel's words
  * and buttons going with the other cards; from `md` it then goes over to the
@@ -1320,24 +1316,6 @@ export default function ExperienceDialog({
                                                 cardOpen ? cn(quick ? WORDS_AWAY_QUICK : WORDS_AWAY, "translate-x-10") : quick ? WORDS_BACK_QUICK : WORDS_BACK
                                             )}
                                         >
-                                            <div className="flex flex-col gap-3">
-                                                {([-1, 1] as const).map((direction) => (
-                                                    <button
-                                                        key={direction}
-                                                        type="button"
-                                                        onClick={() =>
-                                                            direction < 0 ? control.current?.previous() : control.current?.next()
-                                                        }
-                                                        aria-label={direction < 0 ? "Previous stop" : "Next stop"}
-                                                        className={cn(
-                                                            GLASS_BUTTON,
-                                                            "h-14 w-14 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_30px_-12px_rgba(0,0,0,0.35)]"
-                                                        )}
-                                                    >
-                                                        <Arrow way={direction < 0 ? "up" : "down"} />
-                                                    </button>
-                                                ))}
-                                            </div>
                                             <StopIndex active={active} arrived={arrived} onPick={goTo} />
                                         </div>
                                     </>
@@ -1345,9 +1323,8 @@ export default function ExperienceDialog({
                             </div>
 
                             {/* Below `lg`, the words go under the reel, centred
-                                — and under them the arrows either side of how
-                                far through, and under those what the stop
-                                was, as on the works' page — going, with a
+                                — and under them how far through, and under
+                                that what the stop was, as on the works' page — going, with a
                                 card open, as the cards under it do. */}
                             <div
                                 className={cn(
@@ -1357,21 +1334,6 @@ export default function ExperienceDialog({
                             >
                                 <ReelWords active={active} arrived={arrived} onRead={openCard} />
                                 <div className="mt-6 flex items-center justify-center gap-6 md:mt-7">
-                                    {([-1, 1] as const).map((direction) => (
-                                        <button
-                                            key={direction}
-                                            type="button"
-                                            onClick={() => (direction < 0 ? control.current?.previous() : control.current?.next())}
-                                            aria-label={direction < 0 ? "Previous stop" : "Next stop"}
-                                            className={cn(
-                                                GLASS_BUTTON,
-                                                "h-11 w-11 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_24px_-12px_rgba(0,0,0,0.35)]",
-                                                direction > 0 && "order-last"
-                                            )}
-                                        >
-                                            <Arrow way={direction < 0 ? "up" : "down"} />
-                                        </button>
-                                    ))}
                                     <span aria-hidden="true" className={cn(MARK, "tabular-nums")}>
                                         {counter}
                                     </span>
