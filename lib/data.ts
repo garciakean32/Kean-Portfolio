@@ -26,7 +26,7 @@ export type Section = {
 /* No numbering. The order is the order they are in — putting "01" on the
    home section only ever told the reader something they already knew. */
 export const sections: Section[] = [
-    { id: "top", label: "Home" },
+    { id: "top", label: "Top" },
     { id: "about", label: "About" },
     { id: "experience", label: "Experience" },
     { id: "works", label: "Works" },
