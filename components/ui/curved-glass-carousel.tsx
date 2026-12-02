@@ -82,6 +82,10 @@ const CORNER = 0.03;
 const RADIUS = 2.2;
 const SPACING = 1.22;
 const RISE = 0.11;
+/* …and on a phone, where the cards either side are all but off the screen
+   and the row's height is what limits the card, a flatter curve, so the
+   centred card can be that much bigger. */
+const RISE_PHONE = 0.04;
 const TIP = 0.12;
 /* The reel: the same cards on a drum that turns up and down instead — the
    centred card no taller than this share of the row, the ones above and
@@ -150,13 +154,13 @@ const ENTRY_RISE = 0.35;
    the card comes to rest. */
 const ENTRY_SETTLE = 0.8;
 
-/* How long, in milliseconds, the way in waits on the shaders being built
-   before it starts regardless — see `whenBuilt`. */
-const BUILD_WAIT = 1500;
-
 /* How fast a card's video fades in over its still, and back out, per
    frame at 60 a second — most of the way in about a third of a second. */
 const VIDEO_FADE = 0.12;
+
+/* How long, in milliseconds, the way in waits on the shaders being built
+   before it starts regardless — see `whenBuilt`. */
+const BUILD_WAIT = 1500;
 
 /* The light that sweeps across the centred card: how long it takes to
    cross, how long the card rests before the next, and how long after a card
@@ -190,12 +194,12 @@ void main() {
 const CARD_FRAGMENT = /* glsl */ `
 precision highp float;
 uniform sampler2D uMap;
+uniform sampler2D uMove;
+uniform float uMix;
 uniform float uReady;
 uniform vec2 uCover;
 uniform float uAspect;
 uniform float uRadius;
-uniform sampler2D uMove;
-uniform float uMix;
 uniform float uTop;
 varying vec2 vUv;
 
@@ -213,12 +217,12 @@ void main() {
   float y = mix(0.5 + (vUv.y - 0.5) * uCover.y, 1.0 - (1.0 - vUv.y) * uCover.y, uTop);
   vec2 uv = vec2(0.5 + (vUv.x - 0.5) * uCover.x, y);
   vec3 col = mix(vec3(0.93), texture2D(uMap, uv).rgb, uReady);
+  // The card's own video, where it has one, faded in over the picture.
+  if (uMix > 0.0) col = mix(col, texture2D(uMove, uv).rgb, uMix);
   gl_FragColor = vec4(col, inside);
 }
 `;
 
-  // The card's own video, where it has one, faded in over the picture.
-  if (uMix > 0.0) col = mix(col, texture2D(uMove, uv).rgb, uMix);
 const POST_VERTEX = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
@@ -466,10 +470,6 @@ function createTrack(mount: HTMLElement, o: Options) {
             picture.tex = tex;
             picture.ready = true;
         });
-        return picture;
-    });
-
-    const geometry = new THREE.PlaneGeometry(1, 1);
         if (item.video && !reduced) {
             const video = document.createElement("video");
             video.muted = true;
@@ -479,9 +479,9 @@ function createTrack(mount: HTMLElement, o: Options) {
             picture.video = video;
             picture.moving = new THREE.VideoTexture(video);
         }
-    const slots = Array.from({ length: REACH * 2 + 1 }, () => {
-        const uniforms = {
-            uMap: { value: blank as THREE.Texture },
+        return picture;
+    });
+
     // The centred card's opening, from the start, as it comes to the middle
     // — faded in over its still as it glides there — and any other stopped
     // where it is and faded back out to its still as it goes.
@@ -512,12 +512,16 @@ function createTrack(mount: HTMLElement, o: Options) {
         );
     };
 
+    const geometry = new THREE.PlaneGeometry(1, 1);
+    const slots = Array.from({ length: REACH * 2 + 1 }, () => {
+        const uniforms = {
+            uMap: { value: blank as THREE.Texture },
+            uMove: { value: blank as THREE.Texture },
+            uMix: { value: 0 },
             uReady: { value: 0 },
             uCover: { value: new THREE.Vector2(1, 1) },
             uAspect: { value: aspect },
             uRadius: { value: CORNER },
-            uMove: { value: blank as THREE.Texture },
-            uMix: { value: 0 },
             uTop: { value: o.crop === "top" ? 1 : 0 },
         };
         const material = new THREE.ShaderMaterial({
@@ -611,13 +615,14 @@ function createTrack(mount: HTMLElement, o: Options) {
             baseY = 0;
         } else {
             const wide = W < 640 ? CARD_WIDTH_PHONE : W < 1024 ? CARD_WIDTH_TABLET : CARD_WIDTH;
+            const lift = W < 640 ? RISE_PHONE : RISE;
             // Its bottom edge, come forward and with its glass, still inside
             // the row — the curve sits it a half-rise under the middle.
-            cardH = Math.min((H - 2 * glass) / (1 + FORWARD + RISE), (W * wide) / aspect);
+            cardH = Math.min((H - 2 * glass) / (1 + FORWARD + lift), (W * wide) / aspect);
             cardW = cardH * aspect;
             radius = cardW * RADIUS;
             step = (cardW * SPACING) / radius;
-            rise = cardH * RISE;
+            rise = cardH * lift;
             // The centred card a little under the middle, so the cards rising
             // either side of it sit the whole curve in the middle of the row.
             baseY = -rise * 0.5;
@@ -673,13 +678,13 @@ function createTrack(mount: HTMLElement, o: Options) {
         if (arrived) return;
         arrived = true;
         o.onArrive();
+        // The centred card's opening plays as it comes to rest.
+        playAt(mod(Math.round(target), N));
     };
     if (o.entry && !reduced) {
         entering = true;
         Object.assign(intro, { spin: -ENTRY_TURN, drop: (vertical ? cardW : cardH) * ENTRY_RISE, glass: 0 });
         entry = gsap
-        // The centred card's opening plays as it comes to rest.
-        playAt(mod(Math.round(target), N));
             .timeline({
                 // held until the shaders are built — see `whenBuilt`
                 paused: true,
@@ -720,13 +725,13 @@ function createTrack(mount: HTMLElement, o: Options) {
             const theta = rel * step + Math.sign(rel) * PART * part.v;
             const picture = pictures[mod(k, N)];
             slot.uniforms.uMap.value = picture.tex;
+            slot.uniforms.uMove.value = picture.moving ?? blank;
+            slot.uniforms.uMix.value = picture.moving ? picture.fade : 0;
             slot.uniforms.uReady.value = picture.ready ? 1 : 0;
             slot.uniforms.uCover.value.copy(picture.cover);
             const up = (rise * (1 - Math.cos(theta))) / (1 - Math.cos(step));
             // Forward, the card in the middle — as much as it is there.
             const grow = 1 + FORWARD * forward.v * Math.max(0, 1 - Math.abs(rel) * 2);
-            slot.uniforms.uMove.value = picture.moving ?? blank;
-            slot.uniforms.uMix.value = picture.moving ? picture.fade : 0;
             slot.mesh.visible =
                 Math.abs(theta) < Math.PI / 2 && !(entering && k < -1) && !(covered && Math.abs(rel) < 0.5);
             if (vertical) {
@@ -912,11 +917,6 @@ function createTrack(mount: HTMLElement, o: Options) {
         if (!built) return;
         const k = (ease: number) => 1 - Math.pow(1 - ease, dt / (1000 / 60));
 
-        if (!dragging) {
-            scroll += (target - scroll) * k(reduced ? 0.5 : EASE);
-            if (Math.abs(target - scroll) < 0.0005) scroll = target;
-        }
-
         // Each card's video easing in over its still, or back out of it.
         for (const picture of pictures) {
             if (!picture.moving) continue;
@@ -927,6 +927,11 @@ function createTrack(mount: HTMLElement, o: Options) {
             dirty = true;
         }
 
+        if (!dragging) {
+            scroll += (target - scroll) * k(reduced ? 0.5 : EASE);
+            if (Math.abs(target - scroll) < 0.0005) scroll = target;
+        }
+
         const active = mod(Math.round(dragging ? scroll : target), N);
         if (active !== lastActive) {
             // A new card in the middle: the light crosses it as it arrives,
@@ -934,12 +939,12 @@ function createTrack(mount: HTMLElement, o: Options) {
             if (lastActive !== -1) sweepFrom = now + SWEEP_ARRIVE * 1000;
             lastActive = active;
             o.onActiveChange(active);
+            if (arrived) playAt(active);
         }
 
         // The light across the centred card, every so often — easing in
         // and out of its crossing. Covered, none sets off: what covers the
         // card carries on any already crossing it, and the card comes back
-            if (arrived) playAt(active);
         // clear, the light crossing it a moment after, as it arrives.
         if (covered) sweepFrom = now + SWEEP_ARRIVE * 1000;
         let sweep = (now - sweepFrom) / 1000 / SWEEP_TIME;
@@ -1065,12 +1070,12 @@ function createTrack(mount: HTMLElement, o: Options) {
         if (active !== lastActive) {
             lastActive = active;
             o.onActiveChange(active);
+            if (arrived) playAt(active);
         }
     };
 
     // The centred card as it is drawn now, come forward or not — or at rest —
     // and the light and the lens on it.
-            if (arrived) playAt(active);
     const shape = (resting = false) => {
         const g = resting ? 1 : 1 + FORWARD * forward.v;
         return {
@@ -1112,17 +1117,17 @@ function createTrack(mount: HTMLElement, o: Options) {
             slots.forEach((slot) => slot.material.dispose());
             pictures.forEach((picture) => {
                 if (picture.tex !== blank) picture.tex.dispose();
-            });
-            blank.dispose();
-            geometry.dispose();
-            postGeometry.dispose();
-            postMaterial.dispose();
                 picture.moving?.dispose();
                 if (picture.video) {
                     picture.video.pause();
                     picture.video.removeAttribute("src");
                     picture.video.load();
                 }
+            });
+            blank.dispose();
+            geometry.dispose();
+            postGeometry.dispose();
+            postMaterial.dispose();
             rt.dispose();
             renderer.dispose();
             canvas.remove();

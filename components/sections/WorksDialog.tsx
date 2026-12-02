@@ -71,7 +71,7 @@ function SlideWords({ slide }: { slide: Slide }) {
                 <h3 className="font-display text-2xl font-bold leading-tight tracking-[-0.02em] md:text-3xl lg:text-4xl">
                     {slide.work.title}
                 </h3>
-                <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-black/60 md:text-[0.9375rem]">
+                <p className="mx-auto mt-2 max-w-xl text-sm leading-snug text-black/60 sm:mt-3 sm:leading-relaxed md:text-[0.9375rem]">
                     {slide.work.description}
                 </p>
             </>
@@ -82,7 +82,7 @@ function SlideWords({ slide }: { slide: Slide }) {
             <h3 className="font-display text-2xl font-bold leading-tight tracking-[-0.02em] md:text-3xl lg:text-4xl">
                 Your site here?
             </h3>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-black/60 md:text-[0.9375rem]">
+            <p className="mx-auto mt-2 max-w-xl text-sm leading-snug text-black/60 sm:mt-3 sm:leading-relaxed md:text-[0.9375rem]">
                 Have a website in mind? Tell me about it — this card takes you straight to the contact form.
             </p>
         </>
@@ -246,6 +246,22 @@ export default function WorksDialog({
 
     const shown = phase !== "closed";
     const slide = SLIDES[active] ?? SLIDES[0];
+    // The centred work's status, below `lg`, changing with it.
+    const statusMark = (
+        <AnimatePresence mode="wait" initial={false}>
+            {slide.kind === "work" && (
+                <motion.div
+                    key={active}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.25 }}
+                >
+                    <Status work={slide.work} />
+                </motion.div>
+            )}
+        </AnimatePresence>
+    );
 
     // The cards: each work as it looks on a desktop — or, on a phone, as a
     // phone shows it — and the "your site next?" face to match.
@@ -257,6 +273,7 @@ export default function WorksDialog({
                     ? {
                           src: phone ? s.work.imageMobile : s.work.image,
                           alt: `The top of the ${s.work.title} home page`,
+                          video: phone ? s.work.videoMobile : s.work.video,
                       }
                     : { src: phone ? faces.tall : faces.wide, alt: "Your website could be next" }
             ),
@@ -273,7 +290,6 @@ export default function WorksDialog({
             .then(([wide, tall]) => setFaces({ wide, tall }))
             .catch(() => undefined);
     };
-                          video: phone ? s.work.videoMobile : s.work.video,
 
     // The carousel and the spread's glass as the button comes near too, while
     // the browser has nothing better to do — a tap on a phone has no hover.
@@ -583,7 +599,7 @@ export default function WorksDialog({
                                 side of how far through, and under them the
                                 status — in a line of its own that keeps its
                                 height whether a card has one or not. */}
-                            <div className="relative shrink-0 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 text-center md:pt-6 lg:pb-20">
+                            <div className="relative shrink-0 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-center sm:pt-4 md:pt-6 lg:pb-20">
                                 <div aria-live="polite" className="grid">
                                     {SLIDES.map((s, i) => (
                                         <div key={i} aria-hidden="true" className="invisible [grid-area:1/1]">
@@ -606,7 +622,7 @@ export default function WorksDialog({
                                     </AnimatePresence>
                                 </div>
 
-                                <div className="mt-5 flex items-center justify-center gap-6 lg:hidden">
+                                <div className="mt-3 flex items-center justify-center gap-6 sm:mt-5 lg:hidden">
                                     {([-1, 1] as const).map((direction) => (
                                         <button
                                             key={direction}
@@ -621,24 +637,19 @@ export default function WorksDialog({
                                             <Arrow back={direction < 0} />
                                         </button>
                                     ))}
-                                    <span aria-hidden="true" className={cn(MARK, "tabular-nums")}>
-                                        {pad(active + 1)} / {pad(SLIDES.length)}
-                                    </span>
+                                    {/* On a phone the status sits under how far through,
+                                        between the arrows, rather than on a line of its
+                                        own — every line under the cards is room the
+                                        card itself could have. */}
+                                    <div className="flex flex-col items-center gap-1.5">
+                                        <span aria-hidden="true" className={cn(MARK, "tabular-nums")}>
+                                            {pad(active + 1)} / {pad(SLIDES.length)}
+                                        </span>
+                                        <div className="flex h-4 items-center sm:hidden">{statusMark}</div>
+                                    </div>
                                 </div>
-                                <div className="mt-3 flex h-4 items-center justify-center lg:hidden">
-                                    <AnimatePresence mode="wait" initial={false}>
-                                        {slide.kind === "work" && (
-                                            <motion.div
-                                                key={active}
-                                                initial={{ opacity: 0 }}
-                                                animate={{ opacity: 1 }}
-                                                exit={{ opacity: 0 }}
-                                                transition={{ duration: 0.25 }}
-                                            >
-                                                <Status work={slide.work} />
-                                            </motion.div>
-                                        )}
-                                    </AnimatePresence>
+                                <div className="mt-3 hidden h-4 items-center justify-center sm:flex lg:hidden">
+                                    {statusMark}
                                 </div>
                             </div>
                         </div>
