@@ -9,8 +9,10 @@ export default function Footer() {
             <div className="shell mx-auto w-full max-w-shell pb-10 pt-12 md:pb-14 md:pt-16">
                 {/* The standing offer on the left, the index against the right
                     edge — stacked and centred on a phone, as every section
-                    above is there. */}
-                <div className="grid gap-10 text-center md:grid-cols-[1fr_auto] md:items-start md:gap-12 md:text-left">
+                    above is there. From `lg` the index is one line, level
+                    with the email; below it, three to a row, so it never
+                    stands taller than the offer beside it. */}
+                <div className="grid gap-10 text-center md:grid-cols-[1fr_auto] md:items-start md:gap-12 md:text-left lg:items-end">
                     <div>
                         <p className="font-display text-d1 font-semibold tracking-[-0.025em] text-ink">
                             Available for work.
@@ -23,9 +25,9 @@ export default function Footer() {
                         </a>
                     </div>
 
-                    <nav aria-label="Footer" className="md:justify-self-end">
+                    <nav aria-label="Footer" className="md:justify-self-end lg:text-right">
                         <h2 className="font-mono text-label uppercase text-ink-3">Index</h2>
-                        <ul className="mt-5 space-y-3">
+                        <ul className="mt-5 grid grid-cols-3 justify-items-center gap-x-8 gap-y-3 md:justify-items-start lg:mt-4 lg:flex lg:flex-wrap lg:justify-end lg:gap-x-8">
                             {sections.map((section) => (
                                 <li key={section.id}>
                                     <SectionLink
