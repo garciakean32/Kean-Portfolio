@@ -9,7 +9,7 @@
    fan. */
 
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Eraser, Redo2, Trash2, Undo2, type LucideProps } from "lucide-react";
+import { Eraser, Redo, Trash, Undo, type GlyphProps } from "@/components/ui/glyphs";
 import ResumeButton from "@/components/shared/ResumeButton";
 import { gsap, motionEnabled } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -392,7 +392,7 @@ const NIB =
     "M13.5 11.4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0Z" +
     "M11.45 12.9h1.1V20h-1.1Z";
 
-function Nib({ size = 24, ...props }: LucideProps) {
+function Nib({ size = 24, ...props }: GlyphProps) {
     return (
         <svg {...props} width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
             <path fillRule="evenodd" transform="rotate(45 12 12)" d={NIB} />
@@ -500,9 +500,9 @@ function DoodleDock({
     const options = [
         { key: "sign", label: "Sign pen", keys: "S", Icon: Nib, action: onSign, enabled: true, active: tool === "sign" },
         { key: "erase", label: "Erase", keys: "E", Icon: Eraser, action: onErase, enabled: true, active: tool === "erase" },
-        { key: "clear", label: "Clear", keys: "C", Icon: Trash2, action: onClear, enabled: canClear, active: false },
-        { key: "redo", label: "Redo", keys: mac ? "⇧⌘Z" : "Ctrl Y", Icon: Redo2, action: onRedo, enabled: canRedo, active: false },
-        { key: "undo", label: "Undo", keys: `${mod}Z`, Icon: Undo2, action: onUndo, enabled: canUndo, active: false },
+        { key: "clear", label: "Clear", keys: "C", Icon: Trash, action: onClear, enabled: canClear, active: false },
+        { key: "redo", label: "Redo", keys: mac ? "⇧⌘Z" : "Ctrl Y", Icon: Redo, action: onRedo, enabled: canRedo, active: false },
+        { key: "undo", label: "Undo", keys: `${mod}Z`, Icon: Undo, action: onUndo, enabled: canUndo, active: false },
     ];
 
     return (

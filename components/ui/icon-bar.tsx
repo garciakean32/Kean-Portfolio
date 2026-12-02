@@ -11,7 +11,8 @@
    has to travel the same way for both. */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import type { GlyphProps } from "@/components/ui/glyphs";
 import { cn } from "@/lib/utils";
 
 /* ── inlined from lab/motion ──────────────────────── */
@@ -61,7 +62,7 @@ const curve = (bounce: number, tuned: number, x1 = 0.28, x2 = 0.36) =>
 /* the one helper this file wants from the shared kit */
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export type IconBarItem = { key: string; label: string; Icon: LucideIcon };
+export type IconBarItem = { key: string; label: string; Icon: ComponentType<GlyphProps> };
 
 /* ══ icon nav, horizontal or vertical ═════════════════════
    Same two phase indicator as the segmented pill: the leading

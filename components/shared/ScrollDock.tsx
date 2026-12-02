@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-    AppWindow,
-    BriefcaseBusiness,
-    House,
-    Mail,
-    User,
-    Video,
-    type LucideIcon,
-} from "lucide-react";
+import { AppWindow, Briefcase, House, Mail, User, Video } from "@/components/ui/glyphs";
 import { IconBar, type IconBarItem } from "@/components/ui/icon-bar";
 import { sections } from "@/lib/data";
 import { gsap, ScrollTrigger, motionEnabled, useIsomorphicLayoutEffect } from "@/lib/motion";
@@ -17,10 +9,10 @@ import { JUMP_MS, scrollToSection, useActiveSection } from "@/lib/sections";
 
 /* One mark per section, and plain enough that nobody has to learn them: a
    house, a figure, a briefcase, a browser window, a camera, an envelope. */
-const ICONS: Record<string, LucideIcon> = {
+const ICONS: Record<string, IconBarItem["Icon"]> = {
     top: House,
     about: User,
-    experience: BriefcaseBusiness,
+    experience: Briefcase,
     works: AppWindow,
     video: Video,
     contact: Mail,
