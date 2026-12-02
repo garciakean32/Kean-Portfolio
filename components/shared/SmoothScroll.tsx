@@ -37,7 +37,11 @@ export default function SmoothScroll() {
 
         const update = (time: number) => lenis.raf(time * 1000);
         gsap.ticker.add(update);
-        gsap.ticker.lagSmoothing(0);
+        // A frame that took longer than a quarter of a second counts as one
+        // ordinary frame. Off (0), the clock runs on through a stall, and an
+        // animation that was playing — a page opening, cards turning in —
+        // jumps straight to its end; this way it picks up where it stopped.
+        gsap.ticker.lagSmoothing(250, 33);
 
         /* ---- keeping the two measurers in step ----
 

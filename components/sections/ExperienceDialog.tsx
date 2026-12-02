@@ -1095,16 +1095,24 @@ export default function ExperienceDialog({
                             {/* The open card as a film still behind glass,
                                 over the whole screen — under the bars, the
                                 header and the words, and drawing nothing
-                                until a card opens. */}
+                                until a card opens. Built once the white has
+                                finished spreading, as the reel is: setting up
+                                its glass and its photos holds the page up for
+                                a moment, and that moment is not to fall in
+                                the middle of the spread. No card can open
+                                before the reel's have come in, so it is
+                                always there in time. */}
                             <div className="pointer-events-none absolute inset-0 z-[16]">
-                                <GlassStill
-                                    srcs={STILLS}
-                                    active={active}
-                                    bandRef={panel}
-                                    photoRef={photoBox}
-                                    controlRef={still}
-                                    onReady={setStillLive}
-                                />
+                                {(phase === "open" || phase === "closing") && (
+                                    <GlassStill
+                                        srcs={STILLS}
+                                        active={active}
+                                        bandRef={panel}
+                                        photoRef={photoBox}
+                                        controlRef={still}
+                                        onReady={setStillLive}
+                                    />
+                                )}
                             </div>
                             <div
                                 ref={barTop}

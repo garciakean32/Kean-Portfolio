@@ -158,8 +158,9 @@ const ENTRY_SETTLE = 0.8;
    frame at 60 a second — most of the way in about a third of a second. */
 const VIDEO_FADE = 0.12;
 
-/* How long, in milliseconds, the way in waits on the shaders being built
-   before it starts regardless — see `whenBuilt`. */
+/* How long, in milliseconds, the way in waits on the shaders being built and
+   the pictures being on the card before it starts regardless — see
+   `whenBuilt`. */
 const BUILD_WAIT = 1500;
 
 /* The light that sweeps across the centred card: how long it takes to
@@ -446,6 +447,11 @@ function createTrack(mount: HTMLElement, o: Options) {
     const blank = new THREE.DataTexture(new Uint8Array([238, 238, 238, 255]), 1, 1);
     blank.needsUpdate = true;
     const loader = new THREE.TextureLoader();
+    // Each picture sent to the graphics card the moment it arrives, not on
+    // the first frame that draws it: decoding and uploading a screenful of
+    // photo stops the page for a moment, and the way in waits for them —
+    // see `whenBuilt` — so that moment is never in the middle of it.
+    const arriving: Promise<void>[] = [];
     const pictures = o.items.map((item) => {
         const picture = {
             tex: blank as THREE.Texture,
@@ -460,20 +466,33 @@ function createTrack(mount: HTMLElement, o: Options) {
             live: false,
             fade: 0,
         };
-        loader.load(item.src, (tex) => {
-            tex.minFilter = THREE.LinearMipmapLinearFilter;
-            tex.magFilter = THREE.LinearFilter;
-            tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-            const img = tex.image as { width: number; height: number };
-            const a = img.width / img.height;
-            picture.cover.set(a > aspect ? aspect / a : 1, a > aspect ? 1 : a / aspect);
-            picture.tex = tex;
-            picture.ready = true;
-        });
+        arriving.push(
+            new Promise<void>((done) =>
+                loader.load(
+                    item.src,
+                    (tex) => {
+                        tex.minFilter = THREE.LinearMipmapLinearFilter;
+                        tex.magFilter = THREE.LinearFilter;
+                        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                        const img = tex.image as { width: number; height: number };
+                        const a = img.width / img.height;
+                        picture.cover.set(a > aspect ? aspect / a : 1, a > aspect ? 1 : a / aspect);
+                        renderer.initTexture(tex);
+                        picture.tex = tex;
+                        picture.ready = true;
+                        done();
+                    },
+                    undefined,
+                    () => done()
+                )
+            )
+        );
         if (item.video && !reduced) {
             const video = document.createElement("video");
             video.muted = true;
             video.playsInline = true;
+            video.disablePictureInPicture = true;
+            video.disableRemotePlayback = true;
             video.preload = "auto";
             video.src = item.video;
             picture.video = video;
@@ -491,8 +510,6 @@ function createTrack(mount: HTMLElement, o: Options) {
         const was = pictures[playing.at];
         if (was?.video) {
             was.video.pause();
-            video.disablePictureInPicture = true;
-            video.disableRemotePlayback = true;
             was.live = false;
         }
         playing.at = index;
@@ -576,14 +593,15 @@ function createTrack(mount: HTMLElement, o: Options) {
     // meets one — near half a second for these on a first visit, the page
     // stuck all the while. So both are built off to one side first, where
     // the browser can — the cards' as they are drawn, into the texture — and
-    // nothing is drawn, and the way in does not start, until they are; or,
-    // should that never be heard back, a moment on regardless.
+    // nothing is drawn, and the way in does not start, until they are and the
+    // pictures are on the card; or, should that never be heard back, a moment
+    // on regardless.
     let built = false;
     renderer.setRenderTarget(rt);
     const buildCards = renderer.compileAsync(scene, camera);
     renderer.setRenderTarget(null);
     const whenBuilt = Promise.race([
-        Promise.all([buildCards, renderer.compileAsync(postScene, postCamera)]),
+        Promise.all([buildCards, renderer.compileAsync(postScene, postCamera), ...arriving]),
         new Promise((done) => window.setTimeout(done, BUILD_WAIT)),
     ]).catch(() => undefined);
 
