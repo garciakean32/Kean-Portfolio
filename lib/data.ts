@@ -151,10 +151,13 @@ export const experience: {
    Works — the sites I have built and am happy to show, newest first. The
    first is the one the home page's works section holds up.
 
-   `image` is the site's hero as a visitor first sees it on a desktop: a
-   capture of the top of its home page at 1440×900 (16:10), saved under
-   `public/images/works/`; `imageMobile` the same on a phone, at 430×932,
-   which is what a phone shows. `status` is "live" once the site is open for
+   `video` is the site's own opening as a visitor first sees it on a
+   desktop — its loader and its hero coming in, recorded at 1440×900 (16:10)
+   into `public/videos/works/` — and `videoMobile` the same on a phone, at
+   430×932 (recorded at twice that, as a phone draws it). `image` and
+   `imageMobile` are each one's last frame, under `public/images/works/`:
+   shown until the video plays, wherever it cannot, and as its poster.
+   `status` is "live" once the site is open for
    real, or "testing" while it is up to look round but not yet open — the
    corner of the works page says which.
    ------------------------------------------------------------------ */
@@ -165,6 +168,8 @@ export type Work = {
     description: string;
     image: string;
     imageMobile: string;
+    video: string;
+    videoMobile: string;
     status: "live" | "testing";
 };
 
@@ -176,6 +181,8 @@ export const works: Work[] = [
             "A home online for a family of local churches — the message told plainly, every branch's gatherings and times, testimonies members write and share by link or QR code, prayer requests and giving.",
         image: "/images/works/blessed-community-church.jpg",
         imageMobile: "/images/works/blessed-community-church-mobile.jpg",
+        video: "/videos/works/blessed-community-church.mp4",
+        videoMobile: "/videos/works/blessed-community-church-mobile.mp4",
         status: "live",
     },
     {
@@ -185,6 +192,8 @@ export const works: Work[] = [
             "An online store for a faith-rooted streetwear label — a catalog of its drops, a size guide, search, a cart and customer accounts, made to feel as deliberate as the clothes.",
         image: "/images/works/k4threads.jpg",
         imageMobile: "/images/works/k4threads-mobile.jpg",
+        video: "/videos/works/k4threads.mp4",
+        videoMobile: "/videos/works/k4threads-mobile.mp4",
         status: "testing",
     },
 ];

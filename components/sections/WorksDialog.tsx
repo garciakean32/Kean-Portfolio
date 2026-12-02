@@ -273,6 +273,7 @@ export default function WorksDialog({
             .then(([wide, tall]) => setFaces({ wide, tall }))
             .catch(() => undefined);
     };
+                          video: phone ? s.work.videoMobile : s.work.video,
 
     // The carousel and the spread's glass as the button comes near too, while
     // the browser has nothing better to do — a tap on a phone has no hover.

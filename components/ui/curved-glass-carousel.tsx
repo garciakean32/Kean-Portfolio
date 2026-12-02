@@ -19,7 +19,10 @@ import {
 } from "@/lib/glass";
 import { cn } from "@/lib/utils";
 
-export type CurvedGlassItem = { src: string; alt: string };
+/** A card: its picture, and — optionally — a video of its own, played from
+    the start each time the card comes to the middle and drawn in place of
+    the picture while it plays; it should end on the picture's own frame. */
+export type CurvedGlassItem = { src: string; alt: string; video?: string };
 
 /** The centred card, in the carousel's own CSS pixels. */
 export type CardRect = { left: number; top: number; width: number; height: number };
@@ -151,6 +154,10 @@ const ENTRY_SETTLE = 0.8;
    before it starts regardless — see `whenBuilt`. */
 const BUILD_WAIT = 1500;
 
+/* How fast a card's video fades in over its still, and back out, per
+   frame at 60 a second — most of the way in about a third of a second. */
+const VIDEO_FADE = 0.12;
+
 /* The light that sweeps across the centred card: how long it takes to
    cross, how long the card rests before the next, and how long after a card
    arrives in the middle one crosses it. */
@@ -187,6 +194,8 @@ uniform float uReady;
 uniform vec2 uCover;
 uniform float uAspect;
 uniform float uRadius;
+uniform sampler2D uMove;
+uniform float uMix;
 uniform float uTop;
 varying vec2 vUv;
 
@@ -208,6 +217,8 @@ void main() {
 }
 `;
 
+  // The card's own video, where it has one, faded in over the picture.
+  if (uMix > 0.0) col = mix(col, texture2D(uMove, uv).rgb, uMix);
 const POST_VERTEX = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
@@ -432,7 +443,19 @@ function createTrack(mount: HTMLElement, o: Options) {
     blank.needsUpdate = true;
     const loader = new THREE.TextureLoader();
     const pictures = o.items.map((item) => {
-        const picture = { tex: blank as THREE.Texture, ready: false, cover: new THREE.Vector2(1, 1) };
+        const picture = {
+            tex: blank as THREE.Texture,
+            ready: false,
+            cover: new THREE.Vector2(1, 1),
+            // A card with a moving picture of its own: the video, faded in
+            // over the still once a frame of it is playing — `live` — and
+            // back out to the still when it stops; `fade` is how far in it
+            // is, so the card never cuts from one to the other.
+            video: null as HTMLVideoElement | null,
+            moving: null as THREE.VideoTexture | null,
+            live: false,
+            fade: 0,
+        };
         loader.load(item.src, (tex) => {
             tex.minFilter = THREE.LinearMipmapLinearFilter;
             tex.magFilter = THREE.LinearFilter;
@@ -447,13 +470,54 @@ function createTrack(mount: HTMLElement, o: Options) {
     });
 
     const geometry = new THREE.PlaneGeometry(1, 1);
+        if (item.video && !reduced) {
+            const video = document.createElement("video");
+            video.muted = true;
+            video.playsInline = true;
+            video.preload = "auto";
+            video.src = item.video;
+            picture.video = video;
+            picture.moving = new THREE.VideoTexture(video);
+        }
     const slots = Array.from({ length: REACH * 2 + 1 }, () => {
         const uniforms = {
             uMap: { value: blank as THREE.Texture },
+    // The centred card's opening, from the start, as it comes to the middle
+    // — faded in over its still as it glides there — and any other stopped
+    // where it is and faded back out to its still as it goes.
+    const playing = { at: -1 };
+    const playAt = (index: number) => {
+        if (playing.at === index) return;
+        const was = pictures[playing.at];
+        if (was?.video) {
+            was.video.pause();
+            was.live = false;
+        }
+        playing.at = index;
+        const now = pictures[index];
+        const video = now?.video;
+        if (!now || !video) return;
+        now.live = false;
+        video.currentTime = 0;
+        video.play().then(
+            () => {
+                // Faded in once a frame of it is actually there to draw.
+                const show = () => {
+                    if (playing.at === index) now.live = true;
+                };
+                if ("requestVideoFrameCallback" in video) video.requestVideoFrameCallback(show);
+                else show();
+            },
+            () => undefined
+        );
+    };
+
             uReady: { value: 0 },
             uCover: { value: new THREE.Vector2(1, 1) },
             uAspect: { value: aspect },
             uRadius: { value: CORNER },
+            uMove: { value: blank as THREE.Texture },
+            uMix: { value: 0 },
             uTop: { value: o.crop === "top" ? 1 : 0 },
         };
         const material = new THREE.ShaderMaterial({
@@ -614,6 +678,8 @@ function createTrack(mount: HTMLElement, o: Options) {
         entering = true;
         Object.assign(intro, { spin: -ENTRY_TURN, drop: (vertical ? cardW : cardH) * ENTRY_RISE, glass: 0 });
         entry = gsap
+        // The centred card's opening plays as it comes to rest.
+        playAt(mod(Math.round(target), N));
             .timeline({
                 // held until the shaders are built — see `whenBuilt`
                 paused: true,
@@ -659,6 +725,8 @@ function createTrack(mount: HTMLElement, o: Options) {
             const up = (rise * (1 - Math.cos(theta))) / (1 - Math.cos(step));
             // Forward, the card in the middle — as much as it is there.
             const grow = 1 + FORWARD * forward.v * Math.max(0, 1 - Math.abs(rel) * 2);
+            slot.uniforms.uMove.value = picture.moving ?? blank;
+            slot.uniforms.uMix.value = picture.moving ? picture.fade : 0;
             slot.mesh.visible =
                 Math.abs(theta) < Math.PI / 2 && !(entering && k < -1) && !(covered && Math.abs(rel) < 0.5);
             if (vertical) {
@@ -849,9 +917,20 @@ function createTrack(mount: HTMLElement, o: Options) {
             if (Math.abs(target - scroll) < 0.0005) scroll = target;
         }
 
+        // Each card's video easing in over its still, or back out of it.
+        for (const picture of pictures) {
+            if (!picture.moving) continue;
+            const to = picture.live ? 1 : 0;
+            if (picture.fade === to) continue;
+            picture.fade += (to - picture.fade) * k(reduced ? 1 : VIDEO_FADE);
+            if (Math.abs(to - picture.fade) < 0.002) picture.fade = to;
+            dirty = true;
+        }
+
         const active = mod(Math.round(dragging ? scroll : target), N);
         if (active !== lastActive) {
-            // A new card in the middle: the light crosses it as it arrives.
+            // A new card in the middle: the light crosses it as it arrives,
+            // and its opening plays — once the cards are in.
             if (lastActive !== -1) sweepFrom = now + SWEEP_ARRIVE * 1000;
             lastActive = active;
             o.onActiveChange(active);
@@ -860,6 +939,7 @@ function createTrack(mount: HTMLElement, o: Options) {
         // The light across the centred card, every so often — easing in
         // and out of its crossing. Covered, none sets off: what covers the
         // card carries on any already crossing it, and the card comes back
+            if (arrived) playAt(active);
         // clear, the light crossing it a moment after, as it arrives.
         if (covered) sweepFrom = now + SWEEP_ARRIVE * 1000;
         let sweep = (now - sweepFrom) / 1000 / SWEEP_TIME;
@@ -990,6 +1070,7 @@ function createTrack(mount: HTMLElement, o: Options) {
 
     // The centred card as it is drawn now, come forward or not — or at rest —
     // and the light and the lens on it.
+            if (arrived) playAt(active);
     const shape = (resting = false) => {
         const g = resting ? 1 : 1 + FORWARD * forward.v;
         return {
@@ -1036,6 +1117,12 @@ function createTrack(mount: HTMLElement, o: Options) {
             geometry.dispose();
             postGeometry.dispose();
             postMaterial.dispose();
+                picture.moving?.dispose();
+                if (picture.video) {
+                    picture.video.pause();
+                    picture.video.removeAttribute("src");
+                    picture.video.load();
+                }
             rt.dispose();
             renderer.dispose();
             canvas.remove();

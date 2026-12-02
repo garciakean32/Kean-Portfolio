@@ -332,6 +332,77 @@ export function Experience() {
 }
 
 /**
+ * A work's own opening — its loader and its hero coming in — over its still,
+ * played from the start every time it comes up on the screen, half of it in
+ * view.
+ *
+ * Nothing is ever swapped where it can be seen. Fetched as it nears the
+ * screen, its first frame comes in over the still — a soft crossfade, should
+ * that happen in view — and from then on the video is what stands there:
+ * it ends on the still's own frame, and it is wound back to the start only
+ * once it is all the way off the screen, so coming back up it is already at
+ * its first frame, waiting, and simply plays. Not played at all where motion
+ * is unwanted.
+ */
+function OpeningVideo({ src }: { src: string }) {
+    const video = useRef<HTMLVideoElement>(null);
+    const [shown, setShown] = useState(false);
+
+    useEffect(() => {
+        const v = video.current;
+        if (!v || !motionEnabled()) return;
+        // Wound back and waiting to be seen.
+        let armed = true;
+        const near = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry?.isIntersecting) return;
+                near.disconnect();
+                v.preload = "auto";
+            },
+            { rootMargin: "600px 0px" }
+        );
+        const seen = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry?.isIntersecting || !armed) return;
+                armed = false;
+                v.play().catch(() => undefined);
+            },
+            { threshold: 0.5 }
+        );
+        const gone = new IntersectionObserver(([entry]) => {
+            if (entry?.isIntersecting || armed) return;
+            v.pause();
+            v.currentTime = 0;
+            armed = true;
+        });
+        near.observe(v);
+        seen.observe(v);
+        gone.observe(v);
+        return () => {
+            near.disconnect();
+            seen.disconnect();
+            gone.disconnect();
+        };
+    }, []);
+
+    return (
+        <video
+            ref={video}
+            src={src}
+            muted
+            playsInline
+            preload="none"
+            aria-hidden="true"
+            onLoadedData={() => setShown(true)}
+            className={cn(
+                "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ease-out",
+                shown ? "opacity-100" : "opacity-0"
+            )}
+        />
+    );
+}
+
+/**
  * What I have built — the experience section's twin, the other way about:
  * the title and a word on the works first, then the newest of them behind a
  * pane of glass where the photograph would be. Its button opens the works as
@@ -370,6 +441,7 @@ export function Works() {
                             sizes="(min-width: 640px) 36rem, 100vw"
                             className="object-cover object-top"
                         />
+                        <OpeningVideo src={latest.video} />
                     </GlassFrame>
                 </RevealBlock>
             )}
