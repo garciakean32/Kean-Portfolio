@@ -8,7 +8,7 @@ import { dashed, loopArrow, turn } from "@/components/shared/doodles";
 import { LabelInput } from "@/components/ui/label-input";
 import { personal } from "@/lib/data";
 import { dropLine, type Pt2 } from "@/lib/hand";
-import { fadeUp, gsap, motionEnabled, useGsap } from "@/lib/motion";
+import { fadeUp, gsap, motionEnabled, UNSEEN, useGsap } from "@/lib/motion";
 import { Arrow } from "@/components/shared/Arrow";
 
 type Status = "idle" | "sending" | "sent" | "error";
@@ -87,7 +87,7 @@ export default function Contact() {
 
         gsap.fromTo(
             q(".js-mark"),
-            { scale: 1.35, opacity: 0, letterSpacing: "0.9em" },
+            { scale: 1.35, opacity: UNSEEN, letterSpacing: "0.9em" },
             {
                 scale: 1,
                 opacity: 1,

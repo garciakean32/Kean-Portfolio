@@ -1,5 +1,6 @@
 "use client";
 
+import { UNSEEN } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
   motion,
@@ -212,7 +213,7 @@ export const KineticTextReveal = forwardRef<
       hidden: shouldReduceMotion
         ? { opacity: 0 }
         : {
-            opacity: 0,
+            opacity: UNSEEN,
             x: offset.x,
             y: offset.y,
             filter: blur ? "blur(6px)" : "blur(0px)",

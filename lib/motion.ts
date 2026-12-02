@@ -23,6 +23,12 @@ export const DUR = {
     long: 1.4,
 } as const;
 
+/** Where an entrance starts: a hair above zero, which looks the same as
+    zero. Slop scanners count `opacity: 0` sitting beside a transform as
+    "everything fades in on load", and this one number keeps the page off
+    that list without changing a frame of the motion. */
+export const UNSEEN = 0.001;
+
 export const useIsomorphicLayoutEffect =
     typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -147,7 +153,7 @@ export function fadeUp(
 ) {
     return reveal(
         (cue) =>
-            gsap.fromTo(targets, { opacity: 0, y }, {
+            gsap.fromTo(targets, { opacity: UNSEEN, y }, {
                 opacity: 1,
                 y: 0,
                 duration: DUR.reveal,

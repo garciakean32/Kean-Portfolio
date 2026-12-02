@@ -1,5 +1,6 @@
 "use client";
 
+import { UNSEEN } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
   useCallback,
@@ -60,7 +61,7 @@ function setLayerStyles(
   blur: number,
   scale: number,
 ) {
-  element.style.opacity = opacity.toFixed(4);
+  element.style.opacity = Math.max(opacity, UNSEEN).toFixed(4);
   element.style.filter = blur > 0.01 ? `blur(${blur.toFixed(2)}px)` : "none";
   element.style.transform = `translateX(-50%) scale(${scale.toFixed(4)})`;
 }

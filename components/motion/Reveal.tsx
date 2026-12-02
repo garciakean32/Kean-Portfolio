@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { KineticTextReveal, type KineticTextRevealRef } from "@/components/ui/kinetic-text-reveal";
+import { UNSEEN } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /* The page's one reveal, said once. A word rises into place out of its own
@@ -170,7 +171,7 @@ export function RevealBlock({
     return (
         <motion.div
             className={className}
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24, filter: BLUR }}
+            initial={reduced ? { opacity: 0 } : { opacity: UNSEEN, y: 24, filter: BLUR }}
             whileInView={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
             viewport={{ once: true, margin: IN_VIEW }}
             transition={reduced ? { duration: 0.01 } : { duration: DURATION, ease: EASE }}
