@@ -74,7 +74,7 @@ export default function VideoIntro() {
 
                             <p className={cn(masthead.copy, "lg:mt-8")}>
                                 <RevealText
-                                    text="A short hello, in my own words — who I am, what I enjoy building, and what I am like to work with. It is the quickest way to get a feel for the person behind this page, and the next best thing to sitting down for a conversation."
+                                    text="A short hello, in my own words: who I am, what I enjoy building, and what I am like to work with. It is the quickest way to get a feel for the person behind this page, and the next best thing to sitting down for a conversation."
                                     delay={0.3}
                                     stagger={0.012}
                                     distance={12}

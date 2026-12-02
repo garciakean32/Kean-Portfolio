@@ -1,7 +1,7 @@
 export const personal = {
     name: "Kean Valgere E. Garcia",
     role: "Full-Stack Web Developer",
-    bio: "I develop websites for a brand, product, or business concept, from simple brochure sites to more comprehensive platforms built to improve user experience and support business goals — and what I enjoy most is watching a site slowly take shape.",
+    bio: "I develop websites for a brand, product, or business concept, from simple brochure sites to more comprehensive platforms built to improve user experience and support business goals. What I enjoy most is watching a site slowly take shape.",
     email: "garcia.kean32@gmail.com",
     location: "Cagayan de Oro City, PH",
     timezone: "UTC+8",
@@ -101,7 +101,7 @@ export const experience: {
         label: "Graduated",
         title: "A degree, and a direction",
         timeline: "June 2026",
-        story: "I graduated with a Bachelor of Information Technology — and with a much clearer idea of what I actually wanted to build: websites and web apps that work on every screen, make sense to the people using them, and hold up behind the scenes.",
+        story: "I graduated with a Bachelor of Information Technology, and with a much clearer idea of what I actually wanted to build: websites and web apps that work on every screen, make sense to the people using them, and hold up behind the scenes.",
         image: "/images/gray fuji.jpg",
         facts: [
             { label: "Degree", value: "Bachelor of IT" },
@@ -113,7 +113,7 @@ export const experience: {
         label: "Interned",
         title: "MeldCX Philippines",
         timeline: "Feb 2026 – May 2026",
-        story: "My internship at MeldCX Philippines was my first look at how software gets built outside of school — company tasks, real deadlines, and a team to build with. I migrated a React project from Create React App to Vite, updating its build configuration and workflows, collaborated with the developers through Git and GitHub, and took on tasks across the frontend and the backend, debugging included.",
+        story: "My internship at MeldCX Philippines was my first look at how software gets built outside of school, with company tasks, real deadlines, and a team to build with. I migrated a React project from Create React App to Vite, updating its build configuration and workflows, collaborated with the developers through Git and GitHub, and took on tasks across the frontend and the backend, debugging included.",
         image: "/images/gray lantern 1.jpg",
         facts: [
             { label: "Role", value: "Web Developer Intern" },
@@ -178,7 +178,7 @@ export const works: Work[] = [
         title: "Blessed Community Church",
         url: "https://blessed-community-church.vercel.app",
         description:
-            "A home online for a family of local churches — the message told plainly, every branch's gatherings and times, testimonies members write and share by link or QR code, prayer requests and giving.",
+            "A home online for a family of local churches: the message told plainly, every branch's gatherings and times, testimonies members write and share by link or QR code, prayer requests and giving.",
         image: "/images/works/blessed-community-church.jpg",
         imageMobile: "/images/works/blessed-community-church-mobile.jpg",
         video: "/videos/works/blessed-community-church.mp4",
@@ -189,7 +189,7 @@ export const works: Work[] = [
         title: "K4 Threads",
         url: "https://k4threads.vercel.app",
         description:
-            "An online store for a faith-rooted streetwear label — a catalog of its drops, a size guide, search, a cart and customer accounts, made to feel as deliberate as the clothes.",
+            "An online store for a faith-rooted streetwear label: a catalog of its drops, a size guide, search, a cart and customer accounts, made to feel as deliberate as the clothes.",
         image: "/images/works/k4threads.jpg",
         imageMobile: "/images/works/k4threads-mobile.jpg",
         video: "/videos/works/k4threads.mp4",

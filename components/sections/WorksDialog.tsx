@@ -84,7 +84,7 @@ function SlideWords({ slide }: { slide: Slide }) {
                 Your site here?
             </h3>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-snug text-black/60 sm:mt-3 sm:leading-relaxed md:text-[0.9375rem]">
-                Have a website in mind? Tell me about it — this card takes you straight to the contact form.
+                Have a website in mind? Tell me about it. This card takes you straight to the contact form.
             </p>
         </>
     );

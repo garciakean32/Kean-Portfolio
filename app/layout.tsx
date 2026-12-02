@@ -49,7 +49,7 @@ const MOTION_GATE = `(function(){var d=document.documentElement;try{var m=window
 const TITLE = "Kean Garcia | Portfolio";
 
 const DESCRIPTION =
-    "Kean Valgere E. Garcia — full-stack web developer from Cagayan de Oro, Philippines. Who I am, how I got here, and how to reach me.";
+    "Kean Valgere E. Garcia, full-stack web developer from Cagayan de Oro, Philippines. Who I am, how I got here, and how to reach me.";
 
 export const metadata: Metadata = {
     metadataBase: new URL(personal.siteUrl),

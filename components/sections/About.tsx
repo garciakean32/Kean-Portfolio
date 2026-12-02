@@ -320,7 +320,7 @@ export function Experience() {
                 </h3>
                 <p className={cn(masthead.copy, "lg:mt-8")}>
                     <RevealText
-                        text="Every step that brought me here, from university to the work I do now — the places that taught me, the things I made along the way, and what each one added to how I build. Open them all with the button below."
+                        text="Every step that brought me here, from university to the work I do now: the places that taught me, the things I made along the way, and what each one added to how I build. Open them all with the button below."
                         delay={0.3}
                         stagger={0.012}
                         distance={12}
@@ -422,7 +422,7 @@ export function Works() {
                 </h3>
                 <p className={cn(masthead.copy, "lg:mt-8")}>
                     <RevealText
-                        text="The websites I have built and am happy to show — what each one is for, and whether it is out in the world yet or still being tested. Open them all with the button below."
+                        text="The websites I have built and am happy to show: what each one is for, and whether it is out in the world yet or still being tested. Open them all with the button below."
                         delay={0.3}
                         stagger={0.012}
                         distance={12}
